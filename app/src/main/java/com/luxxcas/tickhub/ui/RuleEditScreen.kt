@@ -31,7 +31,7 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Next
-import top.yukonga.miuix.kmp.icon.symbol.ExpandMore
+import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import androidx.compose.runtime.Composable
@@ -145,7 +145,7 @@ fun RuleEditScreen(
                     },
                     endActions = {
                         Icon(
-                            imageVector = MiuixIcons.Symbol.ExpandMore.toImageVector(),
+                            imageVector = MiuixIcons.Symbol.ExpandMore1.toImageVector(),
                             contentDescription = null,
                             modifier = Modifier
                                 .size(16.dp)
