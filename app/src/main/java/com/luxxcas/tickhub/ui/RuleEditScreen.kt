@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -19,6 +20,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -28,6 +31,7 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Next
+import top.yukonga.miuix.kmp.icon.symbol.ExpandMore
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import androidx.compose.runtime.Composable
@@ -37,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.unit.dp
@@ -101,23 +106,24 @@ fun RuleEditScreen(
     @Composable
     fun repoLabel(id: Long) = (repoNames[id] ?: "${t("仓库 ")}$id").split("/").lastOrNull() ?: "${t("仓库 ")}$id"
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            // Edge-to-edge is on, so the scroll root must respect the status
-            // bar inset — otherwise the title is drawn behind the status bar.
-            .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars)
-            .padding(horizontal = 16.dp)
-            .padding(top = 12.dp, bottom = 120.dp),
-    ) {
-        Text(
-            if (existing == null) t("新建触发规则") else t("编辑触发规则"),
-            style = MiuixTheme.textStyles.title2,
-        )
-        Spacer(Modifier.height(16.dp))
-
-        // ① Workflow selection — HyperOS style: a card of checkable rows.
+    Scaffold(
+        containerColor = MiuixTheme.colorScheme.background,
+        topBar = {
+            SmallTopAppBar(
+                title = if (existing == null) t("新建触发规则") else t("编辑触发规则"),
+                color = MiuixTheme.colorScheme.background,
+            )
+        },
+    ) { topPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(topPadding)
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 120.dp),
+        ) {
+        // ① Workflow selection — collapsible repo rows with the ^v affordance.
         SmallTitle(text = t("① 选择仓库 / 工作流"), insideMargin = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp))
         Card(modifier = Modifier.fillMaxWidth()) {
             if (grouped.isEmpty()) {
@@ -129,14 +135,37 @@ fun RuleEditScreen(
                 )
             }
             grouped.forEach { (repoId, wfs) ->
-                CheckboxPreference(
-                    title = "${repoLabel(repoId)} (${wfs.size})",
-                    checked = wfs.all { selectedIds.contains(it.id) },
-                    onCheckedChange = { checked ->
+                val selectedCount = wfs.count { selectedIds.contains(it.id) }
+                ArrowPreference(
+                    title = repoLabel(repoId),
+                    summary = if (selectedCount > 0) "$selectedCount/${wfs.size}" + t(" 已选") else "${wfs.size}" + t(" 个工作流"),
+                    onClick = {
                         clearError()
-                        selectedIds = if (checked) selectedIds + wfs.map { it.id } else selectedIds - wfs.map { it.id }.toSet()
+                        expandedRepo = if (expandedRepo == repoId) null else repoId
+                    },
+                    endActions = {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.ExpandMore.toImageVector(),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(16.dp)
+                                .graphicsLayer { rotationZ = if (expandedRepo == repoId) 180f else 0f },
+                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
                     },
                 )
+                if (expandedRepo == repoId) {
+                    wfs.forEach { wf ->
+                        CheckboxPreference(
+                            title = wf.name,
+                            checked = selectedIds.contains(wf.id),
+                            onCheckedChange = { checked ->
+                                clearError()
+                                selectedIds = if (checked) selectedIds + wf.id else selectedIds - wf.id
+                            },
+                        )
+                    }
+                }
             }
         }
         Spacer(Modifier.height(16.dp))
@@ -338,6 +367,7 @@ fun RuleEditScreen(
         ) { Text(t("保存")) }
             Spacer(Modifier.width(16.dp))
             AppButton(onClick = { Haptics.tick(context); onCancel() }, modifier = Modifier.weight(1f)) { Text(t("取消")) }
+        }
         }
     }
 

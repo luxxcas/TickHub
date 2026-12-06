@@ -156,6 +156,7 @@ object L10n {
         "请至少选择一个星期" to "Select a day",
         "日期：" to "Date: ", "每隔 " to "Every ", " 天" to " days", " 天（1=每天）" to " days (1 = daily)",
         "起始日期：" to "Start date: ", "间隔天数" to "Interval (days)",
+        " 个工作流" to " workflows", " 已选" to " selected",
         "① 选择仓库 / 工作流" to "1  Repo / workflows",
         "② 触发时间" to "2  Trigger times",
         "④ 随机漂移" to "4  Random drift",
