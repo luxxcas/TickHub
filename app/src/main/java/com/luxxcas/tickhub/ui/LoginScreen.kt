@@ -72,7 +72,7 @@ fun LoginScreen(state: LoginUiState, vm: AuthViewModel, configured: Boolean) {
                 ),
             ) {
                 Text(
-                    t("GitHub Client ID 未注入，请联系开发者。"),
+                    t("GitHub Client ID 未注入，请联系开发者"),
                     modifier = Modifier.padding(16.dp),
                     style = MiuixTheme.textStyles.body2,
                     color = MiuixTheme.colorScheme.onErrorContainer,
@@ -167,8 +167,8 @@ fun LoginScreen(state: LoginUiState, vm: AuthViewModel, configured: Boolean) {
                     }
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        t("授权页面显示「GitHub CLI」属正常现象——TickHub 使用 GitHub 官方公开登录方式，请放心授权。"),
-                        style = MiuixTheme.textStyles.footnote2,
+                        t("授权页显示「GitHub CLI」属正常，TickHub 使用官方登录方式，请放心授权"),
+                        style = MiuixTheme.textStyles.body2,
                         textAlign = TextAlign.Center,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )

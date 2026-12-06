@@ -185,7 +185,7 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenLogs: (() -> Unit)? = null) {
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    t("国产 ROM 请开启「自启动」，避免后台被杀。"),
+                    t("国产 ROM 请开启「自启动」，避免后台被杀"),
                     style = MiuixTheme.textStyles.body2,
                     color = scheme.onSurfaceVariantSummary,
                 )
@@ -232,7 +232,7 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenLogs: (() -> Unit)? = null) {
                     Text(t("通知权限"), style = MiuixTheme.textStyles.headline1)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        t("未允许通知，执行结果、授权过期和节假日刷新提醒都不会显示。"),
+                        t("未允许通知，执行结果与授权过期提醒不显示"),
                         color = scheme.error,
                         style = MiuixTheme.textStyles.body2,
                     )
@@ -276,7 +276,7 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenLogs: (() -> Unit)? = null) {
                     checked = holidayEnabled,
                     onCheckedChange = { vm.setHolidayEnabled(it) },
                     title = t("中国法定节假日"),
-                    summary = t("开启后可选用法定工作日/节假日周期，关闭会停用相关规则。"),
+                    summary = t("开启后可选用法定工作日/节假日周期，关闭则停用"),
                     switchColors = tickHubSwitchColors(),
                 )
             }
@@ -307,7 +307,7 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenLogs: (() -> Unit)? = null) {
                 Text(t("网络恢复机制"), style = MiuixTheme.textStyles.headline1)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    t("到点唤醒手机，断网最多等 3 分钟，联网后立即触发。"),
+                    t("到点唤醒手机，断网最多等 3 分钟，联网后触发"),
                     style = MiuixTheme.textStyles.body2,
                     color = scheme.onSurfaceVariantSummary,
                 )

@@ -185,11 +185,19 @@ fun RulesScreen(vm: RuleViewModel) {
         Column(modifier = Modifier.fillMaxSize().padding(pad).padding(horizontal = 16.dp)) {
         if (selectedWorkflows.isEmpty()) {
             Spacer(Modifier.height(16.dp))
-            Text(t("请先在「仓库」页勾选要纳管的工作流，再来创建规则。"), color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            Text(
+                t("请先在「仓库」页勾选要纳管的工作流，再来创建规则"),
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
         } else if (rules.isEmpty()) {
             // 已勾选工作流但还没有规则时给出明确空态，避免页面看起来坏了
             Spacer(Modifier.height(16.dp))
-            Text(t("还没有规则，点击右上角 ＋ 新建规则。"), color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            Text(
+                t("还没有规则，点击右上角 ＋ 新建规则"),
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
         }
         Spacer(Modifier.height(12.dp))
 
@@ -273,7 +281,7 @@ private fun RuleCardContent(rule: Rule, onToggle: (Boolean) -> Unit, onEdit: () 
             if (rule.type == RuleType.LEGAL_HOLIDAY || rule.type == RuleType.LEGAL_WORKDAY) {
                 Text(
                     t("节假日数据未就绪，请在设置开启「中国法定节假日」"),
-                    style = MiuixTheme.textStyles.footnote2,
+                    style = MiuixTheme.textStyles.body2,
                     color = MiuixTheme.colorScheme.error
                 )
             }

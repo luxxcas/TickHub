@@ -78,12 +78,12 @@ fun LogScreen(onBack: (() -> Unit)? = null) {
         ) {
             Text(
                 t("记录闹钟注册/触发、网络等待、dispatch 全过程，可导出分析故障"),
-                style = MiuixTheme.textStyles.footnote2,
+                style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
             Text(
                 t("日志可能包含用户名和私有仓库名，分享前请检查"),
-                style = MiuixTheme.textStyles.footnote2,
+                style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.error,
             )
             Spacer(Modifier.height(12.dp))

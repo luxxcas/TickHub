@@ -94,7 +94,11 @@ fun RuleEditScreen(
         Text(t("① 选择仓库（点开后勾选工作流，可多选）"), style = MiuixTheme.textStyles.headline1)
         Spacer(Modifier.height(8.dp))
         if (grouped.isEmpty()) {
-            Text(t("还没有纳管的工作流。请先在「仓库」页勾选工作流。"), color = MiuixTheme.colorScheme.error)
+            Text(
+                t("还没有纳管的工作流，请先在「仓库」页勾选"),
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.error,
+            )
         }
         grouped.forEach { (repoId, wfs) ->
             ArrowText(
@@ -186,7 +190,7 @@ fun RuleEditScreen(
         Spacer(Modifier.height(6.dp))
         Text(
             t("需打开「中国法定节假日」，目前仅匹配中国地区法定日"),
-            style = MiuixTheme.textStyles.footnote1,
+            style = MiuixTheme.textStyles.body2,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
         )
         when (type) {
@@ -252,7 +256,13 @@ fun RuleEditScreen(
         }
         Spacer(Modifier.height(24.dp))
 
-        errorKey?.let { key -> Text(tFormat(key, errorArgs), color = MiuixTheme.colorScheme.error) }
+        errorKey?.let { key ->
+            Text(
+                tFormat(key, errorArgs),
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.error,
+            )
+        }
         Row(modifier = Modifier.fillMaxWidth()) {
             AppButton(onClick = {
                 Haptics.tick(context)

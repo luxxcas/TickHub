@@ -200,8 +200,8 @@ fun ReposScreen(vm: RepoViewModel) {
                         }
                         Text(
                             t("已纳管 ") + "${snapshot.workflows.count { it.selected }}" + t(" 个工作流 / ") +
-                                "${snapshot.repos.size}" + t(" 个仓库（下拉可刷新头像与纳管项）"),
-                            style = MiuixTheme.textStyles.footnote2,
+                                "${snapshot.repos.size}" + t(" 个仓库（下拉可刷新）"),
+                            style = MiuixTheme.textStyles.body2,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             modifier = Modifier.padding(vertical = 6.dp),
                         )

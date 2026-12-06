@@ -108,7 +108,11 @@ fun HistoryScreen(vm: HistoryViewModel) {
             Spacer(Modifier.height(12.dp))
 
             if (logs.isEmpty()) {
-                Text(t("还没有触发记录。创建规则并到点后，记录会显示在这里。"), color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                Text(
+                    t("还没有触发记录，创建规则到点后会显示在这里"),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
             }
 
             LazyColumn(
