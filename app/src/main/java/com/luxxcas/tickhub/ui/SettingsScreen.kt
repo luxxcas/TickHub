@@ -284,6 +284,7 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenLogs: (() -> Unit)? = null) {
 
             // 点文字区进入日志页，右侧开关独立切换：用 BasicComponent + Switch。
             val openLogsLabel = t("打开调试日志")
+            val debugLogSwitchLabel = t("调试日志开关")
             Card(modifier = Modifier.fillMaxWidth()) {
                 BasicComponent(
                     title = t("调试日志"),
@@ -295,7 +296,7 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenLogs: (() -> Unit)? = null) {
                             checked = debugLog,
                             onCheckedChange = { vm.setDebugLogEnabled(it); Haptics.tick(context) },
                             colors = tickHubSwitchColors(),
-                            modifier = Modifier.semantics { contentDescription = t("调试日志") },
+                            modifier = Modifier.semantics { contentDescription = debugLogSwitchLabel },
                         )
                     },
                 )
