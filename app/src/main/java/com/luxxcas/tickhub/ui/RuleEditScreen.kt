@@ -6,7 +6,6 @@ import com.luxxcas.tickhub.util.tFormat
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,22 +15,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.DropdownArrowEndAction
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Next
-import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import androidx.compose.runtime.Composable
@@ -41,7 +40,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.unit.dp
@@ -106,23 +104,22 @@ fun RuleEditScreen(
     @Composable
     fun repoLabel(id: Long) = (repoNames[id] ?: "${t("仓库 ")}$id").split("/").lastOrNull() ?: "${t("仓库 ")}$id"
 
-    Scaffold(
-        containerColor = MiuixTheme.colorScheme.background,
-        topBar = {
-            SmallTopAppBar(
-                title = if (existing == null) t("新建触发规则") else t("编辑触发规则"),
-                color = MiuixTheme.colorScheme.background,
-            )
-        },
-    ) { topPadding ->
+    // Fixed left-aligned title: a plain Text above the scroll area, so it
+    // stays put while content scrolls (SmallTopAppBar centers its title).
+    Box(modifier = Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background)) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(topPadding)
+                .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars)
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 120.dp),
         ) {
+        Text(
+            if (existing == null) t("新建触发规则") else t("编辑触发规则"),
+            style = MiuixTheme.textStyles.title2,
+            modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
+        )
         // ① Workflow selection — collapsible repo rows with the ^v affordance.
         SmallTitle(text = t("① 选择仓库 / 工作流"), insideMargin = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp))
         Card(modifier = Modifier.fillMaxWidth()) {
@@ -136,22 +133,15 @@ fun RuleEditScreen(
             }
             grouped.forEach { (repoId, wfs) ->
                 val selectedCount = wfs.count { selectedIds.contains(it.id) }
-                ArrowPreference(
+                BasicComponent(
                     title = repoLabel(repoId),
                     summary = if (selectedCount > 0) "$selectedCount/${wfs.size}" + t(" 已选") else "${wfs.size}" + t(" 个工作流"),
-                    onClick = {
+                    modifier = Modifier.clickable {
                         clearError()
                         expandedRepo = if (expandedRepo == repoId) null else repoId
                     },
                     endActions = {
-                        Icon(
-                            imageVector = MiuixIcons.Symbol.ExpandMore1.toImageVector(),
-                            contentDescription = null,
-                            modifier = Modifier
-                                .size(16.dp)
-                                .graphicsLayer { rotationZ = if (expandedRepo == repoId) 180f else 0f },
-                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        )
+                        DropdownArrowEndAction(actionColor = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                     },
                 )
                 if (expandedRepo == repoId) {
