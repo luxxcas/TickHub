@@ -3,8 +3,6 @@ package com.luxxcas.tickhub.ui.theme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.darkColorScheme
 import top.yukonga.miuix.kmp.theme.defaultTextStyles
@@ -64,27 +62,28 @@ private val DarkColors = darkColorScheme(
 private fun TextStyle.withTabularNumbers(): TextStyle = copy(fontFeatureSettings = "tnum")
 
 /**
- * Miuix's stock display sizes are intentionally large; TickHub is a compact
- * utility UI, so we keep Miuix's hierarchy but size it to match the app's
- * original typography: card titles 16sp, body 14-16sp, captions 11-12sp,
- * buttons 14sp. Only the branded title and device code stay large.
+ * Keep Miuix's official type scale untouched — its hierarchy (title2 24sp,
+ * headline1 17sp, body1 16sp, body2 14sp, footnote1 13sp, footnote2 11sp,
+ * subtitle 14sp bold) is internally consistent. Only add tabular numbers for
+ * aligned times/counts. Screens must pick the semantically correct style
+ * (e.g. SmallTitle for sections) instead of resizing styles ad hoc.
  */
 private val AppTextStyles = defaultTextStyles().let { s ->
     s.copy(
-        main = s.main.copy(fontSize = 16.sp).withTabularNumbers(),
-        paragraph = s.paragraph.copy(fontSize = 16.sp).withTabularNumbers(),
+        main = s.main.withTabularNumbers(),
+        paragraph = s.paragraph.withTabularNumbers(),
         body1 = s.body1.withTabularNumbers(),
         body2 = s.body2.withTabularNumbers(),
-        button = s.button.copy(fontSize = 14.sp).withTabularNumbers(),
-        footnote1 = s.footnote1.copy(fontSize = 12.sp).withTabularNumbers(),
+        button = s.button.withTabularNumbers(),
+        footnote1 = s.footnote1.withTabularNumbers(),
         footnote2 = s.footnote2.withTabularNumbers(),
-        headline1 = s.headline1.copy(fontSize = 16.sp).withTabularNumbers(),
-        headline2 = s.headline2.copy(fontSize = 14.sp).withTabularNumbers(),
+        headline1 = s.headline1.withTabularNumbers(),
+        headline2 = s.headline2.withTabularNumbers(),
         subtitle = s.subtitle.withTabularNumbers(),
         title1 = s.title1.withTabularNumbers(),
         title2 = s.title2.withTabularNumbers(),
         title3 = s.title3.withTabularNumbers(),
-        title4 = s.title4.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium).withTabularNumbers(),
+        title4 = s.title4.withTabularNumbers(),
     )
 }
 

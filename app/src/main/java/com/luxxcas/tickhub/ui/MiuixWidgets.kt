@@ -28,6 +28,7 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.CheckboxDefaults
 import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.basic.SwitchColors
 import top.yukonga.miuix.kmp.basic.SwitchDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -45,6 +46,16 @@ import top.yukonga.miuix.kmp.window.WindowDialog
  * defaults (40dp button height, 16dp corner radius) unless a specific control
  * needs a neutral color override.
  */
+/**
+ * TickHub's switch colors: Miuix defaults the OFF track to `secondary`, but
+ * TickHub uses blue as `secondary` elsewhere, so pin OFF to a neutral gray.
+ * Shared by raw Switch and official SwitchPreference.
+ */
+@Composable
+fun tickHubSwitchColors(): SwitchColors = SwitchDefaults.switchColors(
+    uncheckedTrackColor = MiuixTheme.colorScheme.surfaceContainerHighest,
+)
+
 @Composable
 fun AppSwitch(
     checked: Boolean,
@@ -60,11 +71,7 @@ fun AppSwitch(
             onCheckedChange(it)
             Haptics.tick(context)
         },
-        // Miuix defaults the OFF track to `secondary`; TickHub uses blue as
-        // `secondary` elsewhere, so pin the OFF track to a neutral gray.
-        colors = SwitchDefaults.switchColors(
-            uncheckedTrackColor = MiuixTheme.colorScheme.surfaceContainerHighest,
-        ),
+        colors = tickHubSwitchColors(),
         modifier = modifier.semantics {
             contentDescription = description
             stateDescription = stateLabel
@@ -156,7 +163,12 @@ fun ChoiceChip(
             contentColor = if (selected) scheme.onPrimary else scheme.onSecondaryVariant,
         ),
     ) {
-        Text(text, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(
+            text,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            style = MiuixTheme.textStyles.body2,
+        )
     }
 }
 

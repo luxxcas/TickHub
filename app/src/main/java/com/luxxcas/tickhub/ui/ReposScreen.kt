@@ -138,7 +138,7 @@ fun ReposScreen(vm: RepoViewModel) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 14.dp)) {
                             AvatarImage(url = avatar, name = user ?: "?")
                             Spacer(Modifier.padding(8.dp))
-                            Text(user ?: t("未登录"), style = MiuixTheme.textStyles.title4)
+                            Text(user ?: t("未登录"), style = MiuixTheme.textStyles.headline1)
                         }
                         AppButton(
                             onClick = { haptic(); vm.scanRepos() },

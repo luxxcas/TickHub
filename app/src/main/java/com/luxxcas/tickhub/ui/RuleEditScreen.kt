@@ -91,7 +91,7 @@ fun RuleEditScreen(
         Text(if (existing == null) t("新建触发规则") else t("编辑触发规则"), style = MiuixTheme.textStyles.title2)
         Spacer(Modifier.height(16.dp))
 
-        Text(t("① 选择仓库（点开后勾选工作流，可多选）"), style = MiuixTheme.textStyles.title4)
+        Text(t("① 选择仓库（点开后勾选工作流，可多选）"), style = MiuixTheme.textStyles.headline1)
         Spacer(Modifier.height(8.dp))
         if (grouped.isEmpty()) {
             Text(t("还没有纳管的工作流。请先在「仓库」页勾选工作流。"), color = MiuixTheme.colorScheme.error)
@@ -130,7 +130,7 @@ fun RuleEditScreen(
         }
         Spacer(Modifier.height(16.dp))
 
-        Text(t("② 触发时间（可添加多个时段）"), style = MiuixTheme.textStyles.title4)
+        Text(t("② 触发时间（可添加多个时段）"), style = MiuixTheme.textStyles.headline1)
         Spacer(Modifier.height(8.dp))
         timeSlots.forEachIndexed { idx, slot ->
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
@@ -167,7 +167,7 @@ fun RuleEditScreen(
         )
         Spacer(Modifier.height(16.dp))
 
-        Text(t("③ 重复周期"), style = MiuixTheme.textStyles.title4)
+        Text(t("③ 重复周期"), style = MiuixTheme.textStyles.headline1)
         Spacer(Modifier.height(8.dp))
         // FlowRow: chips size to their own text and wrap only when needed,
         // so long translations never get squeezed into two-line chips.
@@ -186,7 +186,7 @@ fun RuleEditScreen(
         Spacer(Modifier.height(6.dp))
         Text(
             t("需打开「中国法定节假日」，目前仅匹配中国地区法定日"),
-            style = MiuixTheme.textStyles.footnote2,
+            style = MiuixTheme.textStyles.footnote1,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
         )
         when (type) {
@@ -236,7 +236,7 @@ fun RuleEditScreen(
         }
         Spacer(Modifier.height(16.dp))
 
-        Text(t("④ 随机漂移（规避签到规律检测）"), style = MiuixTheme.textStyles.title4)
+        Text(t("④ 随机漂移（规避签到规律检测）"), style = MiuixTheme.textStyles.headline1)
         Spacer(Modifier.height(8.dp))
         FlowRow(
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),

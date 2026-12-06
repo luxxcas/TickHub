@@ -43,12 +43,16 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.luxxcas.tickhub.util.Haptics
 import com.luxxcas.tickhub.util.L10n
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -172,31 +176,31 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenLogs: (() -> Unit)? = null) {
                 .verticalScroll(rememberScrollState()),
         ) {
             Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
-                Text(t("后台运行"), style = MiuixTheme.textStyles.title4)
+                Text(t("后台运行"), style = MiuixTheme.textStyles.headline1)
                 Spacer(Modifier.height(8.dp))
                 Text(
                     if (batteryOptimized) t("⚠ 电池优化开启，定时可能延迟") else t("✓ 已加入电池白名单"),
                     color = if (batteryOptimized) scheme.error else scheme.primary,
                     style = MiuixTheme.textStyles.body2,
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(4.dp))
                 Text(
                     t("国产 ROM 请开启「自启动」，否则划掉后台后不会执行。"),
-                    style = MiuixTheme.textStyles.footnote2,
+                    style = MiuixTheme.textStyles.footnote1,
                     color = scheme.onSurfaceVariantSummary,
                 )
                 Spacer(Modifier.height(12.dp))
                 Row {
-                    AppButton(
+                    Button(
                         onClick = { Haptics.tick(context); openBatterySettings(context) },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColorsPrimary(),
-                    ) { Text(t("电池无限制"), maxLines = 1, style = MiuixTheme.textStyles.button) }
+                    ) { Text(t("电池无限制"), maxLines = 1) }
                     Spacer(Modifier.width(12.dp))
-                    AppButton(
+                    Button(
                         onClick = { Haptics.tick(context); openAppDetails(context) },
                         modifier = Modifier.weight(1f),
-                    ) { Text(t("自启动设置"), maxLines = 1, style = MiuixTheme.textStyles.button) }
+                    ) { Text(t("自启动设置"), maxLines = 1) }
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -205,7 +209,7 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenLogs: (() -> Unit)? = null) {
                 val alarmManager = context.getSystemService(android.app.AlarmManager::class.java)
                 val canExact = remember(resumeTick) { alarmManager?.canScheduleExactAlarms() == true }
                 Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
-                    Text(t("精确闹钟"), style = MiuixTheme.textStyles.title4)
+                    Text(t("精确闹钟"), style = MiuixTheme.textStyles.headline1)
                     Spacer(Modifier.height(8.dp))
                     Text(
                         if (canExact) t("✓ 已允许精确闹钟，触发更准时") else t("⚠ 未允许精确闹钟，触发可能延迟数分钟"),
@@ -214,7 +218,7 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenLogs: (() -> Unit)? = null) {
                     )
                     if (!canExact) {
                         Spacer(Modifier.height(8.dp))
-                        AppButton(
+                        Button(
                             onClick = { Haptics.tick(context); openExactAlarmSettings(context) },
                             colors = ButtonDefaults.buttonColorsPrimary(),
                         ) { Text(t("去开启精确闹钟")) }
@@ -225,7 +229,7 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenLogs: (() -> Unit)? = null) {
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !notificationGranted) {
                 Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
-                    Text(t("通知权限"), style = MiuixTheme.textStyles.title4)
+                    Text(t("通知权限"), style = MiuixTheme.textStyles.headline1)
                     Spacer(Modifier.height(8.dp))
                     Text(
                         t("未允许通知，执行结果、授权过期和节假日刷新提醒都不会显示。"),
@@ -233,7 +237,7 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenLogs: (() -> Unit)? = null) {
                         style = MiuixTheme.textStyles.body2,
                     )
                     Spacer(Modifier.height(8.dp))
-                    AppButton(
+                    Button(
                         onClick = { Haptics.tick(context); openNotificationSettings(context) },
                         colors = ButtonDefaults.buttonColorsPrimary(),
                     ) { Text(t("去开启通知权限")) }
@@ -241,129 +245,69 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenLogs: (() -> Unit)? = null) {
                 Spacer(Modifier.height(16.dp))
             }
 
-            Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(t("执行状态监测"), style = MiuixTheme.textStyles.title4)
-                        Text(
-                            t("触发时显示进度与用时，仅前台刷新"),
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = scheme.onSurfaceVariantSummary,
-                        )
-                    }
-                    AppSwitch(
-                        checked = showExec,
-                        onCheckedChange = { vm.setShowExecutionStatus(it) },
-                        description = t("执行状态监测"),
-                    )
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-
-            Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(t("执行结果通知"), style = MiuixTheme.textStyles.title4)
-                        Text(
-                            t("任务完成后通知成功或失败，并显示真实用时"),
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = scheme.onSurfaceVariantSummary,
-                        )
-                    }
-                    AppSwitch(
-                        checked = runTrack,
-                        onCheckedChange = { vm.setRunTrackingEnabled(it) },
-                        description = t("执行结果通知"),
-                    )
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-
-            Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(t("触感反馈"), style = MiuixTheme.textStyles.title4)
-                        Text(
-                            t("开关、滑动、拨轮、页面切换的短震动反馈"),
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = scheme.onSurfaceVariantSummary,
-                        )
-                    }
-                    AppSwitch(
-                        checked = haptics,
-                        onCheckedChange = { vm.setHapticsEnabled(it) },
-                        description = t("触感反馈"),
-                    )
-                }
+            Card(modifier = Modifier.fillMaxWidth()) {
+                SwitchPreference(
+                    checked = showExec,
+                    onCheckedChange = { vm.setShowExecutionStatus(it) },
+                    title = t("执行状态监测"),
+                    summary = t("触发时显示进度与用时，仅前台刷新"),
+                    switchColors = tickHubSwitchColors(),
+                )
+                SwitchPreference(
+                    checked = runTrack,
+                    onCheckedChange = { vm.setRunTrackingEnabled(it) },
+                    title = t("执行结果通知"),
+                    summary = t("任务完成后通知成功或失败，并显示真实用时"),
+                    switchColors = tickHubSwitchColors(),
+                )
+                SwitchPreference(
+                    checked = haptics,
+                    onCheckedChange = { vm.setHapticsEnabled(it) },
+                    title = t("触感反馈"),
+                    summary = t("开关、滑动、拨轮、页面切换的短震动反馈"),
+                    switchColors = tickHubSwitchColors(),
+                )
             }
             Spacer(Modifier.height(16.dp))
 
             // China-only statutory holiday calendar — directly above debug log.
-            Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(t("中国法定节假日"), style = MiuixTheme.textStyles.title4)
-                        Text(
-                            t("仅中国用户需要：开启后拉取节假日数据，支持「法定工作日/节假日」周期。非中国地区不支持此周期。"),
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = scheme.onSurfaceVariantSummary,
-                        )
-                        Text(
-                            t("关闭会停用法定节假日规则"),
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = scheme.error,
-                        )
-                    }
-                    AppSwitch(
-                        checked = holidayEnabled,
-                        onCheckedChange = { vm.setHolidayEnabled(it) },
-                        description = t("中国法定节假日"),
-                    )
-                }
+            Card(modifier = Modifier.fillMaxWidth()) {
+                SwitchPreference(
+                    checked = holidayEnabled,
+                    onCheckedChange = { vm.setHolidayEnabled(it) },
+                    title = t("中国法定节假日"),
+                    summary = t("开启后拉取节假日数据，支持「法定工作日/节假日」周期。关闭会停用相关规则。"),
+                    switchColors = tickHubSwitchColors(),
+                )
             }
             Spacer(Modifier.height(16.dp))
 
-            // 开关与日志入口合并：点左侧文字区进入日志页，右侧开关独立切换。
+            // 点文字区进入日志页，右侧开关独立切换：用 BasicComponent + Switch。
             val openLogsLabel = t("打开调试日志")
-            Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable(
-                                role = androidx.compose.ui.semantics.Role.Button,
-                                onClickLabel = openLogsLabel,
-                            ) { Haptics.tick(context); onOpenLogs?.invoke() }
-                            .semantics { contentDescription = openLogsLabel },
-                    ) {
-                        Text(t("调试日志"), style = MiuixTheme.textStyles.title4)
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            t("开关即入口：点此查看/导出日志；默认关闭以省电"),
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = scheme.onSurfaceVariantSummary,
+            Card(modifier = Modifier.fillMaxWidth()) {
+                BasicComponent(
+                    title = t("调试日志"),
+                    summary = t("点此查看/导出日志；日志可能含用户名与私有仓库名，分享前请检查"),
+                    onClick = { Haptics.tick(context); onOpenLogs?.invoke() },
+                    onClickLabel = openLogsLabel,
+                    endActions = {
+                        Switch(
+                            checked = debugLog,
+                            onCheckedChange = { vm.setDebugLogEnabled(it); Haptics.tick(context) },
+                            colors = tickHubSwitchColors(),
+                            modifier = Modifier.semantics { contentDescription = t("调试日志") },
                         )
-                        Text(
-                            t("日志可能包含用户名和私有仓库名，分享前请检查"),
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = scheme.error,
-                        )
-                    }
-                    AppSwitch(
-                        checked = debugLog,
-                        onCheckedChange = { vm.setDebugLogEnabled(it) },
-                        description = t("调试日志"),
-                    )
-                }
+                    },
+                )
             }
             Spacer(Modifier.height(16.dp))
 
             Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
-                Text(t("网络恢复机制"), style = MiuixTheme.textStyles.title4)
+                Text(t("网络恢复机制"), style = MiuixTheme.textStyles.headline1)
                 Spacer(Modifier.height(8.dp))
                 Text(
                     t("到点唤醒手机，无网络时最多等待 3 分钟，联网后立即触发，避免夜间断网漏签。"),
-                    style = MiuixTheme.textStyles.footnote2,
+                    style = MiuixTheme.textStyles.footnote1,
                     color = scheme.onSurfaceVariantSummary,
                 )
             }
@@ -371,10 +315,10 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenLogs: (() -> Unit)? = null) {
 
             val curLang by L10n.lang.collectAsState()
             Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
-                Text(t("语言"), style = MiuixTheme.textStyles.title4)
+                Text(t("语言"), style = MiuixTheme.textStyles.headline1)
                 Spacer(Modifier.height(8.dp))
                 Row {
-                    AppButton(
+                    Button(
                         onClick = {
                             vm.setLanguage(L10n.Lang.ZH)
                             Haptics.tick(context)
@@ -383,7 +327,7 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenLogs: (() -> Unit)? = null) {
                         modifier = Modifier.weight(1f),
                     ) { Text("中文") }
                     Spacer(Modifier.width(12.dp))
-                    AppButton(
+                    Button(
                         onClick = {
                             vm.setLanguage(L10n.Lang.EN)
                             Haptics.tick(context)
@@ -397,7 +341,7 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenLogs: (() -> Unit)? = null) {
 
             // About: version, update check with release notes, project link.
             Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
-                Text(t("关于"), style = MiuixTheme.textStyles.title4)
+                Text(t("关于"), style = MiuixTheme.textStyles.headline1)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     t("当前版本") + " " + com.luxxcas.tickhub.BuildConfig.VERSION_NAME,
@@ -439,7 +383,7 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenLogs: (() -> Unit)? = null) {
             }
             Spacer(Modifier.height(24.dp))
 
-            AppButton(
+            Button(
                 onClick = { Haptics.tick(context); confirmLogout = true },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(t("退出登录"), color = scheme.primary) }

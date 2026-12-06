@@ -135,6 +135,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.miuix.ui)
     implementation(libs.miuix.icons.symbol)
+    implementation(libs.miuix.preference)
     implementation(libs.reorderable)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.security.crypto)

@@ -105,7 +105,7 @@ fun LoginScreen(state: LoginUiState, vm: AuthViewModel, configured: Boolean) {
             val code = state.userCode!!
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(t("在浏览器输入此设备码"), style = MiuixTheme.textStyles.title4)
+                    Text(t("在浏览器输入此设备码"), style = MiuixTheme.textStyles.headline1)
                     Spacer(Modifier.height(12.dp))
                     Text(
                         code,
