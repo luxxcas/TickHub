@@ -15,8 +15,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.CheckboxPreference
+import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -87,172 +92,142 @@ fun RuleEditScreen(
     @Composable
     fun repoLabel(id: Long) = (repoNames[id] ?: "${t("仓库 ")}$id").split("/").lastOrNull() ?: "${t("仓库 ")}$id"
 
-    Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp).padding(top = 40.dp, bottom = 120.dp)) {
-        Text(if (existing == null) t("新建触发规则") else t("编辑触发规则"), style = MiuixTheme.textStyles.title2)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)
+            .padding(top = 12.dp, bottom = 120.dp),
+    ) {
+        Text(
+            if (existing == null) t("新建触发规则") else t("编辑触发规则"),
+            style = MiuixTheme.textStyles.title2,
+        )
         Spacer(Modifier.height(16.dp))
 
-        Text(t("① 选择仓库（点开后勾选工作流，可多选）"), style = MiuixTheme.textStyles.headline1)
-        Spacer(Modifier.height(8.dp))
-        if (grouped.isEmpty()) {
-            Text(
-                t("还没有纳管的工作流，请先在「仓库」页勾选"),
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.error,
-            )
+        // ① Workflow selection — HyperOS style: a card of checkable rows.
+        SmallTitle(text = t("① 选择仓库 / 工作流"))
+        Card(modifier = Modifier.fillMaxWidth()) {
+            if (grouped.isEmpty()) {
+                Text(
+                    t("还没有纳管的工作流，请先在「仓库」页勾选"),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.error,
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
+            grouped.forEach { (repoId, wfs) ->
+                CheckboxPreference(
+                    title = "${repoLabel(repoId)} (${wfs.size})",
+                    checked = wfs.all { selectedIds.contains(it.id) },
+                    onCheckedChange = { checked ->
+                        clearError()
+                        selectedIds = if (checked) selectedIds + wfs.map { it.id } else selectedIds - wfs.map { it.id }.toSet()
+                    },
+                )
+            }
         }
-        grouped.forEach { (repoId, wfs) ->
-            ArrowText(
-                text = "${repoLabel(repoId)}  (${wfs.size})",
-                expanded = expandedRepo == repoId,
+        Spacer(Modifier.height(16.dp))
+
+        // ② Trigger times — each slot is a row with a value and a right arrow.
+        SmallTitle(text = t("② 触发时间"))
+        Card(modifier = Modifier.fillMaxWidth()) {
+            timeSlots.forEachIndexed { idx, slot ->
+                ArrowPreference(
+                    title = t("时间") + " ${idx + 1}",
+                    summary = slot,
+                    onClick = { clearError(); editingSlotIndex = idx },
+                )
+            }
+            ArrowPreference(
+                title = t("添加时间段"),
+                enabled = (timeSlots.map { parseHour(it) }.maxOrNull() ?: -1) < 23,
                 onClick = {
                     clearError()
-                    expandedRepo = if (expandedRepo == repoId) null else repoId
+                    val nextHour = (timeSlots.map { parseHour(it) }.maxOrNull() ?: -1) + 1
+                    if (nextHour in 0..23) {
+                        timeSlots = (timeSlots + "${nextHour.toString().padStart(2, '0')}:00").distinct().sorted()
+                    }
                 },
             )
-            if (expandedRepo == repoId) {
-                wfs.chunked(2).forEach { row ->
+        }
+        Spacer(Modifier.height(16.dp))
+
+        // ③ Repeat pattern — dropdown value rows with the ^v affordance.
+        SmallTitle(text = t("③ 重复周期"))
+        Card(modifier = Modifier.fillMaxWidth()) {
+            val repeatTypes = RuleType.entries.filter { it != RuleType.WEEKDAYS }
+            val repeatLabels = repeatTypes.map { t(RULE_TYPE_LABELS[it] ?: it.name) }
+            WindowDropdownPreference(
+                title = t("重复方式"),
+                items = repeatLabels,
+                selectedIndex = repeatTypes.indexOf(type).coerceAtLeast(0),
+                onSelectedIndexChange = { clearError(); type = repeatTypes[it] },
+            )
+            Text(
+                t("需打开「中国法定节假日」，目前仅匹配中国地区法定日"),
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            )
+            when (type) {
+                RuleType.ONCE -> ArrowPreference(
+                    title = t("日期"),
+                    summary = onceDate,
+                    onClick = { clearError(); dateTarget = "once"; showDate = true },
+                )
+                RuleType.WEEKLY -> {
+                    Text(
+                        t("选择星期（可多选）"),
+                        style = MiuixTheme.textStyles.subtitle,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 4.dp),
+                    )
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
-                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
                     ) {
-                        row.forEach { wf ->
+                        (1..7).forEach { d ->
                             ChoiceChip(
-                                text = wf.name,
-                                selected = selectedIds.contains(wf.id),
+                                text = t(WEEKDAY_LABELS[d] ?: d.toString()),
+                                selected = selectedDays.contains(d),
                                 onClick = {
                                     clearError()
-                                    selectedIds = if (selectedIds.contains(wf.id)) selectedIds - wf.id else selectedIds + wf.id
+                                    selectedDays = if (selectedDays.contains(d)) selectedDays - d else selectedDays + d
                                 },
                                 modifier = Modifier.weight(1f),
                             )
                         }
-                        repeat(2 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
-                    Spacer(Modifier.height(10.dp))
                 }
-            }
-        }
-        Spacer(Modifier.height(16.dp))
-
-        Text(t("② 触发时间（可添加多个时段）"), style = MiuixTheme.textStyles.headline1)
-        Spacer(Modifier.height(8.dp))
-        timeSlots.forEachIndexed { idx, slot ->
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
-                Text(t("时间") + " ${idx + 1}: $slot", style = MiuixTheme.textStyles.body1)
-                Spacer(Modifier.width(4.dp))
-                ActionText(
-                    text = t("修改"),
-                    onClick = { clearError(); editingSlotIndex = idx },
-                )
-                if (timeSlots.size > 1) {
-                    ActionText(
-                        text = t("移除"),
-                        onClick = {
-                            clearError()
-                            timeSlots = timeSlots.filterIndexed { i, _ -> i != idx }.distinct().sorted()
-                        },
+                RuleType.EVERY_N_DAYS -> {
+                    ArrowPreference(
+                        title = t("间隔天数"),
+                        summary = t("每隔 ") + "$interval" + t(" 天（1=每天）"),
+                        onClick = { clearError(); showInterval = true },
+                    )
+                    ArrowPreference(
+                        title = t("起始日期"),
+                        summary = startDate,
+                        onClick = { clearError(); dateTarget = "start"; showDate = true },
                     )
                 }
+                else -> Unit
             }
-        }
-        // 23 点后不再回绕成 00:00：最后一个时段已到 23 点时禁用新增。
-        val canAddSlot = (timeSlots.map { parseHour(it) }.maxOrNull() ?: -1) < 23
-        ActionText(
-            text = t("＋ 添加时间段"),
-            onClick = {
-                clearError()
-                val nextHour = (timeSlots.map { parseHour(it) }.maxOrNull() ?: -1) + 1
-                if (nextHour in 0..23) {
-                    timeSlots = (timeSlots + "${nextHour.toString().padStart(2, '0')}:00").distinct().sorted()
-                }
-            },
-            enabled = canAddSlot,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-        Spacer(Modifier.height(16.dp))
-
-        Text(t("③ 重复周期"), style = MiuixTheme.textStyles.headline1)
-        Spacer(Modifier.height(8.dp))
-        // FlowRow: chips size to their own text and wrap only when needed,
-        // so long translations never get squeezed into two-line chips.
-        FlowRow(
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
-        ) {
-            RuleType.entries.filter { it != RuleType.WEEKDAYS }.forEach { tp ->
-                ChoiceChip(
-                    text = t(RULE_TYPE_LABELS[tp] ?: tp.name),
-                    selected = type == tp,
-                    onClick = { clearError(); type = tp },
-                )
-            }
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            t("需打开「中国法定节假日」，目前仅匹配中国地区法定日"),
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-        )
-        when (type) {
-            RuleType.ONCE -> {
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(t("日期：") + onceDate, style = MiuixTheme.textStyles.body1)
-                    Spacer(Modifier.width(4.dp))
-                    ActionText(text = t("修改"), onClick = { clearError(); dateTarget = "once"; showDate = true })
-                }
-            }
-            RuleType.WEEKLY -> {
-                Spacer(Modifier.height(10.dp))
-                Text(t("选择星期（可多选）"), style = MiuixTheme.textStyles.subtitle)
-                Spacer(Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
-                ) {
-                    (1..7).forEach { d ->
-                        ChoiceChip(
-                            text = t(WEEKDAY_LABELS[d] ?: d.toString()),
-                            selected = selectedDays.contains(d),
-                            onClick = {
-                                clearError()
-                                selectedDays = if (selectedDays.contains(d)) selectedDays - d else selectedDays + d
-                            },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
-            RuleType.EVERY_N_DAYS -> {
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(t("每隔 ") + "$interval" + t(" 天（1=每天）"), style = MiuixTheme.textStyles.body1)
-                    Spacer(Modifier.width(4.dp))
-                    ActionText(text = t("修改"), onClick = { clearError(); showInterval = true })
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(t("起始日期：") + startDate, style = MiuixTheme.textStyles.body1)
-                    Spacer(Modifier.width(4.dp))
-                    ActionText(text = t("修改"), onClick = { clearError(); dateTarget = "start"; showDate = true })
-                }
-            }
-            else -> Unit
         }
         Spacer(Modifier.height(16.dp))
 
-        Text(t("④ 随机漂移（规避签到规律检测）"), style = MiuixTheme.textStyles.headline1)
-        Spacer(Modifier.height(8.dp))
-        FlowRow(
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
-        ) {
-            listOf(0, 10, 30, 60).forEach { d ->
-                ChoiceChip(
-                    text = if (d == 0) t("不漂移") else "$d" + t("分"),
-                    selected = driftMinutes == d,
-                    onClick = { clearError(); driftMinutes = d },
-                )
-            }
+        // ④ Random drift — dropdown value row with the ^v affordance.
+        SmallTitle(text = t("④ 随机漂移"))
+        Card(modifier = Modifier.fillMaxWidth()) {
+            val driftOptions = listOf(0, 10, 30, 60)
+            val driftLabels = driftOptions.map { if (it == 0) t("不漂移") else "$it" + t("分") }
+            WindowDropdownPreference(
+                title = t("随机漂移"),
+                summary = t("规避签到规律检测"),
+                items = driftLabels,
+                selectedIndex = driftOptions.indexOf(driftMinutes).coerceAtLeast(0),
+                onSelectedIndexChange = { clearError(); driftMinutes = driftOptions[it] },
+            )
         }
         Spacer(Modifier.height(24.dp))
 
@@ -261,7 +236,9 @@ fun RuleEditScreen(
                 tFormat(key, errorArgs),
                 style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.error,
+                modifier = Modifier.padding(horizontal = 4.dp),
             )
+            Spacer(Modifier.height(8.dp))
         }
         Row(modifier = Modifier.fillMaxWidth()) {
             AppButton(onClick = {
@@ -270,35 +247,24 @@ fun RuleEditScreen(
                 when {
                     selectedIds.isEmpty() -> errorKey = "请至少勾选一个工作流"
                     type == RuleType.WEEKLY && selectedDays.isEmpty() -> errorKey = "请至少选择一个星期"
-                    // Reject past dates AND today-with-all-slots-elapsed: the latter
-                    // would be saved ENABLED with no alarm and never fire (zombie).
                     type == RuleType.ONCE && !RuleEngine.onceDateValid(
                         onceDate, timeSlots, java.time.LocalDateTime.now()
                     ) -> errorKey = "一次性规则的日期或时间已过，请选择未来的时间"
                     else -> {
                         val chosen = workflows.filter { selectedIds.contains(it.id) }
-                        // visibleWorkflows 可能为空但 selectedIds 非空（旧规则 / 工作流已被取消纳管）：
-                        // 此时 chosen 为空，必须给出明确错误，不能静默关闭。
                         if (chosen.isEmpty()) {
                             errorKey = "所选工作流不可用，请返回仓库页重新勾选"
                         } else {
                             val originalIds = existing?.resolvedWorkflowIds()?.toSet() ?: emptySet()
-                            // 按仓库拆分原始 workflowIds：多仓库规则里每个仓库只拿自己的子集，
-                            // 不能拿全量 originalIds 去和各仓库分组比较，否则会误清 retry。
                             val originalByRepo = workflows.filter { it.id in originalIds }
                                 .groupBy { it.repoId }
                                 .mapValues { (_, wfs) -> wfs.map { it.id }.toSet() }
-                            // split by repo: one rule per repo, each with its own workflows
                             val grouped = chosen.groupBy { it.repoId }
-                            // 所有分组的并集才是当前完整工作流集合，用它和原始全集比较
                             val currentIds = chosen.map { it.id }.toSet()
                             val workflowSetChanged = existing != null && currentIds != originalIds
                             val rules = grouped.map { (repoId, wfs) ->
-                                // 只与本仓库原始子集比较：没变则原样保留，避免改个名称
-                                // （或编辑多仓库规则中的其它仓库）把重试状态清掉。
                                 val retryChanged = existing != null &&
                                     wfs.map { it.id }.toSet() != (originalByRepo[repoId] ?: emptySet<Long>())
-                                // ONCE 规则改到未来日期后重新启用，否则 COMPLETED 永远不会再触发。
                                 val status = if (type == RuleType.ONCE &&
                                     existing?.status == RuleStatus.COMPLETED &&
                                     RuleEngine.parseDate(onceDate)?.isAfter(LocalDate.now()) == true
@@ -320,8 +286,6 @@ fun RuleEditScreen(
                                     intervalDays = if (type == RuleType.EVERY_N_DAYS) interval else 7,
                                     startDate = if (type == RuleType.EVERY_N_DAYS) startDate else null,
                                     driftMinutes = driftMinutes,
-                                    // Editing a DISABLED/COMPLETED rule must not
-                                    // silently re-enable it and arm an alarm.
                                     status = status,
                                     createdAt = existing?.createdAt ?: System.currentTimeMillis(),
                                     retryAt = if (retryChanged) null else existing?.retryAt,
