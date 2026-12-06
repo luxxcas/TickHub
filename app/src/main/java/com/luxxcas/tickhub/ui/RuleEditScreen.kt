@@ -150,7 +150,7 @@ fun RuleEditScreen(
                             // miuix paints UNCHECKED boxes with secondary — override it to
                             // grey so only selected workflows show a blue box with a tick.
                             checkboxColors = top.yukonga.miuix.kmp.basic.CheckboxDefaults.checkboxColors(
-                                uncheckedBackgroundColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                uncheckedBackgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
                             ),
                             onCheckedChange = { checked ->
                                 clearError()

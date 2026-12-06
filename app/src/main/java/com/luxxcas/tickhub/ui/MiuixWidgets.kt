@@ -91,7 +91,7 @@ fun AppCheckbox(
         // Miuix defaults BOTH checkbox states to `secondary` (blue here);
         // an unchecked box must read as neutral, not as a selected one.
         colors = CheckboxDefaults.checkboxColors(
-            uncheckedBackgroundColor = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.35f),
+            uncheckedBackgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
             uncheckedForegroundColor = MiuixTheme.colorScheme.surface,
         ),
         // Stock Checkbox is 26dp; scale visually to 20dp without breaking its
