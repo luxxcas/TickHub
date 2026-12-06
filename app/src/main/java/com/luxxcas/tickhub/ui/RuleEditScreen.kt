@@ -6,7 +6,6 @@ import com.luxxcas.tickhub.util.tFormat
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.Row
@@ -38,7 +37,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.combinedClickable
@@ -137,6 +135,7 @@ fun RuleEditScreen(
                     title = repoLabel(repoId),
                     summary = if (selectedCount > 0) "$selectedCount/${wfs.size}" + t(" 已选") else "${wfs.size}" + t(" 个工作流"),
                     onClick = {
+                        Haptics.tick(context)
                         clearError()
                         expandedRepo = if (expandedRepo == repoId) null else repoId
                     },
@@ -145,6 +144,11 @@ fun RuleEditScreen(
                     wfs.forEach { wf ->
                         CheckboxPreference(
                             title = wf.name,
+                            // Workflows are children of the repo row: render them in the
+                            // muted summary colour so they don't compete with repo names.
+                            titleColor = top.yukonga.miuix.kmp.basic.BasicComponentDefaults.titleColor(
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            ),
                             checked = selectedIds.contains(wf.id),
                             // Our theme's `secondary` is blue (used for status chips), but
                             // miuix paints UNCHECKED boxes with secondary — override it to
@@ -153,6 +157,7 @@ fun RuleEditScreen(
                                 uncheckedBackgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
                             ),
                             onCheckedChange = { checked ->
+                                Haptics.tick(context)
                                 clearError()
                                 selectedIds = if (checked) selectedIds + wf.id else selectedIds - wf.id
                             },
@@ -174,7 +179,7 @@ fun RuleEditScreen(
                     summary = slot,
                     modifier = Modifier.combinedClickable(
                         role = androidx.compose.ui.semantics.Role.Button,
-                        onClick = { clearError(); editingSlotIndex = idx },
+                        onClick = { Haptics.tick(context); clearError(); editingSlotIndex = idx },
                         onLongClick = {
                             if (timeSlots.size > 1) {
                                 Haptics.tick(context)
@@ -197,6 +202,7 @@ fun RuleEditScreen(
                 title = t("添加时间段"),
                 enabled = (timeSlots.map { parseHour(it) }.maxOrNull() ?: -1) < 23,
                 onClick = {
+                    Haptics.tick(context)
                     clearError()
                     val nextHour = (timeSlots.map { parseHour(it) }.maxOrNull() ?: -1) + 1
                     if (nextHour in 0..23) {
@@ -216,7 +222,7 @@ fun RuleEditScreen(
                 title = t("重复方式"),
                 items = repeatLabels,
                 selectedIndex = repeatTypes.indexOf(type).coerceAtLeast(0),
-                onSelectedIndexChange = { clearError(); type = repeatTypes[it] },
+                onSelectedIndexChange = { Haptics.tick(context); clearError(); type = repeatTypes[it] },
             )
             Text(
                 t("需打开「中国法定节假日」，目前仅匹配中国地区法定日"),
@@ -228,7 +234,7 @@ fun RuleEditScreen(
                 RuleType.ONCE -> ArrowPreference(
                     title = t("日期"),
                     summary = onceDate,
-                    onClick = { clearError(); dateTarget = "once"; showDate = true },
+                    onClick = { Haptics.tick(context); clearError(); dateTarget = "once"; showDate = true },
                 )
                 RuleType.WEEKLY -> {
                     Text(
@@ -245,6 +251,7 @@ fun RuleEditScreen(
                                 text = t(WEEKDAY_LABELS[d] ?: d.toString()),
                                 selected = selectedDays.contains(d),
                                 onClick = {
+                                    Haptics.tick(context)
                                     clearError()
                                     selectedDays = if (selectedDays.contains(d)) selectedDays - d else selectedDays + d
                                 },
@@ -257,12 +264,12 @@ fun RuleEditScreen(
                     ArrowPreference(
                         title = t("间隔天数"),
                         summary = t("每隔 ") + "$interval" + t(" 天（1=每天）"),
-                        onClick = { clearError(); showInterval = true },
+                        onClick = { Haptics.tick(context); clearError(); showInterval = true },
                     )
                     ArrowPreference(
                         title = t("起始日期"),
                         summary = startDate,
-                        onClick = { clearError(); dateTarget = "start"; showDate = true },
+                        onClick = { Haptics.tick(context); clearError(); dateTarget = "start"; showDate = true },
                     )
                 }
                 else -> Unit
@@ -280,7 +287,7 @@ fun RuleEditScreen(
                 summary = t("规避签到规律检测"),
                 items = driftLabels,
                 selectedIndex = driftOptions.indexOf(driftMinutes).coerceAtLeast(0),
-                onSelectedIndexChange = { clearError(); driftMinutes = driftOptions[it] },
+                onSelectedIndexChange = { Haptics.tick(context); clearError(); driftMinutes = driftOptions[it] },
             )
         }
         Spacer(Modifier.height(24.dp))
@@ -296,7 +303,6 @@ fun RuleEditScreen(
         }
         Row(modifier = Modifier.fillMaxWidth()) {
             AppButton(onClick = {
-                Haptics.tick(context)
                 clearError()
                 when {
                     selectedIds.isEmpty() -> errorKey = "请至少勾选一个工作流"
@@ -359,7 +365,7 @@ fun RuleEditScreen(
             colors = ButtonDefaults.buttonColorsPrimary(),
         ) { Text(t("保存")) }
             Spacer(Modifier.width(16.dp))
-            AppButton(onClick = { Haptics.tick(context); onCancel() }, modifier = Modifier.weight(1f)) { Text(t("取消")) }
+            AppButton(onClick = onCancel, modifier = Modifier.weight(1f)) { Text(t("取消")) }
         }
         }
     }
@@ -368,6 +374,7 @@ fun RuleEditScreen(
         TimePickerDialog(
             initial = timeSlots[idx],
             onConfirm = { v ->
+                Haptics.tick(context)
                 clearError()
                 timeSlots = timeSlots.mapIndexed { i, s -> if (i == idx) v else s }.distinct().sorted()
                 editingSlotIndex = null
@@ -375,9 +382,10 @@ fun RuleEditScreen(
             onDismiss = { editingSlotIndex = null }
         )
     }
-    if (showInterval) IntervalDialog(interval, { clearError(); interval = it; showInterval = false }, { showInterval = false })
+    if (showInterval) IntervalDialog(interval, { Haptics.tick(context); clearError(); interval = it; showInterval = false }, { showInterval = false })
     if (showDate) {
         DatePickerDialog(if (dateTarget == "once") onceDate else startDate, { v ->
+            Haptics.tick(context)
             clearError()
             if (dateTarget == "once") onceDate = v else startDate = v
             showDate = false

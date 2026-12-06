@@ -171,7 +171,7 @@ fun ReposScreen(vm: RepoViewModel, bottomPadding: Dp = Dp.Unspecified) {
                             Text(user ?: t("未登录"), style = MiuixTheme.textStyles.headline1)
                         }
                         AppButton(
-                            onClick = { haptic(); vm.scanRepos() },
+                            onClick = { vm.scanRepos() },
                             enabled = !state.scanning,
                             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                             colors = ButtonDefaults.buttonColorsPrimary(),
@@ -228,6 +228,7 @@ fun ReposScreen(vm: RepoViewModel, bottomPadding: Dp = Dp.Unspecified) {
                                         expandedRepo = if (expandedRepo == repo.id) null else repo.id
                                         haptic()
                                     } else {
+                                        haptic()
                                         selectedRepoIds = if (selectedRepoIds.contains(repo.id)) selectedRepoIds - repo.id else selectedRepoIds + repo.id
                                     }
                                 },
@@ -278,8 +279,6 @@ private fun RepoCardContent(
     onWorkflowToggle: (Long, Boolean) -> Unit,
     onTriggerWorkflow: (WorkflowItem) -> Unit,
 ) {
-    val ctx = LocalContext.current
-    fun cardHaptic() = Haptics.tick(ctx)
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
@@ -295,7 +294,7 @@ private fun RepoCardContent(
             Spacer(Modifier.padding(4.dp))
             AppSwitch(
                 checked = managed,
-                onCheckedChange = { cardHaptic(); onManagedChange(it) },
+                onCheckedChange = { onManagedChange(it) },
                 description = t("纳管"),
             )
         }
@@ -305,7 +304,7 @@ private fun RepoCardContent(
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 6.dp)) {
                     AppCheckbox(
                         checked = selectedIds.contains(wf.id),
-                        onCheckedChange = { onWorkflowToggle(wf.id, it); cardHaptic() },
+                        onCheckedChange = { onWorkflowToggle(wf.id, it) },
                     )
                     Spacer(Modifier.padding(horizontal = 8.dp))
                     Text(wf.name, style = MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))

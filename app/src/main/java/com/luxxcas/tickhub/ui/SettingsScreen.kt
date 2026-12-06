@@ -8,7 +8,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,8 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.Composable
@@ -263,21 +260,21 @@ fun SettingsScreen(vm: SettingsViewModel, bottomPadding: Dp = Dp.Unspecified, on
             Card(modifier = Modifier.fillMaxWidth()) {
                 SwitchPreference(
                     checked = showExec,
-                    onCheckedChange = { vm.setShowExecutionStatus(it) },
+                    onCheckedChange = { Haptics.tick(context); vm.setShowExecutionStatus(it) },
                     title = t("执行状态监测"),
                     summary = t("触发时显示进度与用时，仅前台刷新"),
                     switchColors = tickHubSwitchColors(),
                 )
                 SwitchPreference(
                     checked = runTrack,
-                    onCheckedChange = { vm.setRunTrackingEnabled(it) },
+                    onCheckedChange = { Haptics.tick(context); vm.setRunTrackingEnabled(it) },
                     title = t("执行结果通知"),
                     summary = t("任务完成后通知成功或失败，并显示真实用时"),
                     switchColors = tickHubSwitchColors(),
                 )
                 SwitchPreference(
                     checked = haptics,
-                    onCheckedChange = { vm.setHapticsEnabled(it) },
+                    onCheckedChange = { Haptics.tick(context); vm.setHapticsEnabled(it) },
                     title = t("触感反馈"),
                     summary = t("开关、滑动、拨轮、页面切换的短震动反馈"),
                     switchColors = tickHubSwitchColors(),
@@ -289,7 +286,7 @@ fun SettingsScreen(vm: SettingsViewModel, bottomPadding: Dp = Dp.Unspecified, on
             Card(modifier = Modifier.fillMaxWidth()) {
                 SwitchPreference(
                     checked = holidayEnabled,
-                    onCheckedChange = { vm.setHolidayEnabled(it) },
+                    onCheckedChange = { Haptics.tick(context); vm.setHolidayEnabled(it) },
                     title = t("中国法定节假日"),
                     summary = t("开启后可选用法定工作日/节假日周期，关闭则停用"),
                     switchColors = tickHubSwitchColors(),

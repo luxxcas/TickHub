@@ -2,7 +2,6 @@ package com.luxxcas.tickhub.ui
 
 import com.luxxcas.tickhub.util.t
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,9 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -32,10 +29,6 @@ import top.yukonga.miuix.kmp.basic.SwitchColors
 import top.yukonga.miuix.kmp.basic.SwitchDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Next
-import top.yukonga.miuix.kmp.symbol.SymbolWeights
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
@@ -85,9 +78,13 @@ fun AppCheckbox(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     Checkbox(
         state = if (checked) ToggleableState.On else ToggleableState.Off,
-        onClick = { onCheckedChange(!checked) },
+        onClick = {
+            Haptics.tick(context)
+            onCheckedChange(!checked)
+        },
         // Miuix defaults BOTH checkbox states to `secondary` (blue here);
         // an unchecked box must read as neutral, not as a selected one.
         colors = CheckboxDefaults.checkboxColors(
@@ -109,8 +106,12 @@ fun AppButton(
     colors: ButtonColors = ButtonDefaults.buttonColors(),
     content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
 ) {
+    val context = LocalContext.current
     Button(
-        onClick = onClick,
+        onClick = {
+            Haptics.tick(context)
+            onClick()
+        },
         modifier = modifier,
         enabled = enabled,
         colors = colors,
@@ -128,9 +129,13 @@ fun AppTextButton(
     colors: top.yukonga.miuix.kmp.basic.TextButtonColors = ButtonDefaults.textButtonColors(),
     textStyle: androidx.compose.ui.text.TextStyle? = null,
 ) {
+    val context = LocalContext.current
     top.yukonga.miuix.kmp.basic.TextButton(
         text = text,
-        onClick = onClick,
+        onClick = {
+            Haptics.tick(context)
+            onClick()
+        },
         modifier = modifier,
         enabled = enabled,
         colors = colors,
@@ -191,41 +196,6 @@ fun ActionText(
         color = if (enabled) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.disabledPrimary,
         style = MiuixTheme.textStyles.body2,
     )
-}
-
-/**
- * Expandable row label with Miuix's official Next chevron icon, matching
- * ArrowPreference's end action.
- */
-@Composable
-fun ArrowText(
-    text: String,
-    expanded: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    color: androidx.compose.ui.graphics.Color = MiuixTheme.colorScheme.primary,
-) {
-    val context = LocalContext.current
-    Row(
-        modifier = modifier
-            .clickable(role = androidx.compose.ui.semantics.Role.Button) {
-                onClick()
-                Haptics.tick(context)
-            }
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text, color = color, style = MiuixTheme.textStyles.body1)
-        Spacer(Modifier.width(4.dp))
-        Image(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.Next, weight = SymbolWeights.Light),
-            contentDescription = null,
-            modifier = Modifier
-                .size(width = 10.dp, height = 16.dp)
-                .graphicsLayer { rotationZ = if (expanded) 90f else 0f },
-            colorFilter = ColorFilter.tint(color),
-        )
-    }
 }
 
 /** Miuix window-level confirmation dialog. */

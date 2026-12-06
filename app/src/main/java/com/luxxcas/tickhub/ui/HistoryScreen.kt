@@ -129,6 +129,7 @@ fun HistoryScreen(vm: HistoryViewModel, bottomPadding: Dp = Dp.Unspecified) {
                         onDelete = { vm.deleteLog(log.id) },
                         onClick = {
                             if (multiSelect) {
+                                com.luxxcas.tickhub.util.Haptics.tick(context)
                                 selectedIds = if (selectedLogIds.contains(log.id)) selectedIds - log.id else selectedIds + log.id
                             }
                         },
