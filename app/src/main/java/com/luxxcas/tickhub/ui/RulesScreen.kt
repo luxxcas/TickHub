@@ -3,6 +3,7 @@ package com.luxxcas.tickhub.ui
 import com.luxxcas.tickhub.util.t
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Spacer
@@ -11,11 +12,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.Dp
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Close1
@@ -44,8 +46,10 @@ import com.luxxcas.tickhub.util.Haptics
 import sh.calvin.reorderable.ReorderableItem
 
 @Composable
-fun RulesScreen(vm: RuleViewModel) {
+fun RulesScreen(vm: RuleViewModel, bottomPadding: Dp = Dp.Unspecified) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val scrollBehavior = rememberCollapsingTopBar()
+    val effectiveBottomPadding = if (bottomPadding == Dp.Unspecified) 0.dp else bottomPadding
     val rules by vm.rules.collectAsState(initial = emptyList())
     val snapshot by vm.snapshot.collectAsState(initial = com.luxxcas.tickhub.data.ScanSnapshot())
     val running by vm.runningExecutions.collectAsState(initial = emptyMap())
@@ -133,10 +137,11 @@ fun RulesScreen(vm: RuleViewModel) {
 
     Scaffold(
         containerColor = MiuixTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0),
         topBar = {
-            SmallTopAppBar(
-                color = MiuixTheme.colorScheme.background,
+            CollapsingTopBar(
                 title = t("触发规则"),
+                scrollBehavior = scrollBehavior,
                 actions = {
                     if (multiSelect) {
                         IconButton(onClick = {
@@ -182,7 +187,7 @@ fun RulesScreen(vm: RuleViewModel) {
             )
         }
     ) { pad ->
-        Column(modifier = Modifier.fillMaxSize().padding(pad).padding(horizontal = 16.dp)) {
+        Column(modifier = Modifier.fillMaxSize().padding(pad).padding(bottom = effectiveBottomPadding).padding(horizontal = 16.dp)) {
         if (selectedWorkflows.isEmpty()) {
             Spacer(Modifier.height(16.dp))
             Text(
@@ -205,7 +210,7 @@ fun RulesScreen(vm: RuleViewModel) {
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(androidx.compose.foundation.rememberScrollState())
-                .padding(bottom = 88.dp)
+                .nestedScroll(scrollBehavior.nestedScrollConnection)
         ) {
             groups.forEach { (_, groupRules) ->
                 Text(

@@ -13,6 +13,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.calculateBottomPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -38,6 +40,7 @@ import com.luxxcas.tickhub.ui.theme.TickHubTheme
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarDefaults
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
+import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 class MainActivity : ComponentActivity() {
@@ -114,47 +117,56 @@ private fun TickHubApp() {
             return@TickHubTheme
         }
 
-        Box(modifier = Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background)) {
-            when (tab) {
-                0 -> ReposScreen(repoVm)
-                1 -> RulesScreen(ruleVm)
-                2 -> HistoryScreen(historyVm)
-                3 -> SettingsScreen(settingsVm, onOpenLogs = { showLogs = true })
-            }
-
+        // NavigationBar lives in the Scaffold bottomBar so the system measures
+        // its real height (item height + gesture-bar inset + display cutout) on
+        // every device. Screens receive the measured bottom padding instead of
+        // hard-coding a fixed dp value that only fits one screen size.
+        Scaffold(
+            containerColor = MiuixTheme.colorScheme.background,
+            bottomBar = {
+                if (!showLogs) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MiuixTheme.colorScheme.surface)
+                    ) {
+                        NavigationBar(color = MiuixTheme.colorScheme.surface) {
+                            val labels = listOf(t("仓库"), t("规则"), t("历史"), t("设置"))
+                            val icons = listOf(
+                                R.drawable.ic_folder_outlined,
+                                R.drawable.ic_alarm_outlined,
+                                R.drawable.ic_history_outlined,
+                                R.drawable.ic_settings_outlined,
+                            )
+                            val itemColors = NavigationBarDefaults.navigationBarItemColors(
+                                selectedContentColor = MiuixTheme.colorScheme.primary,
+                            )
+                            labels.forEachIndexed { index, label ->
+                                NavigationBarItem(
+                                    selected = tab == index,
+                                    onClick = {
+                                        tab = index
+                                        com.luxxcas.tickhub.util.Haptics.tick(context)
+                                    },
+                                    icon = ImageVector.vectorResource(icons[index]),
+                                    label = label,
+                                    colors = itemColors,
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+        ) { outerPadding ->
+            val bottomPadding = outerPadding.calculateBottomPadding()
             if (showLogs) {
                 LogScreen(onBack = { showLogs = false })
             } else {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .background(MiuixTheme.colorScheme.surface)
-                ) {
-                    NavigationBar(color = MiuixTheme.colorScheme.surface) {
-                        val labels = listOf(t("仓库"), t("规则"), t("历史"), t("设置"))
-                        val icons = listOf(
-                            R.drawable.ic_folder_outlined,
-                            R.drawable.ic_alarm_outlined,
-                            R.drawable.ic_history_outlined,
-                            R.drawable.ic_settings_outlined,
-                        )
-                        val itemColors = NavigationBarDefaults.navigationBarItemColors(
-                            selectedContentColor = MiuixTheme.colorScheme.primary,
-                        )
-                        labels.forEachIndexed { index, label ->
-                            NavigationBarItem(
-                                selected = tab == index,
-                                onClick = {
-                                    tab = index
-                                    com.luxxcas.tickhub.util.Haptics.tick(context)
-                                },
-                                icon = ImageVector.vectorResource(icons[index]),
-                                label = label,
-                                colors = itemColors,
-                            )
-                        }
-                    }
+                when (tab) {
+                    0 -> ReposScreen(repoVm, bottomPadding)
+                    1 -> RulesScreen(ruleVm, bottomPadding)
+                    2 -> HistoryScreen(historyVm, bottomPadding)
+                    3 -> SettingsScreen(settingsVm, bottomPadding, onOpenLogs = { showLogs = true })
                 }
             }
         }

@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.collectAsState
@@ -35,7 +38,6 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Close1
@@ -45,8 +47,10 @@ import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-fun ReposScreen(vm: RepoViewModel) {
+fun ReposScreen(vm: RepoViewModel, bottomPadding: Dp = Dp.Unspecified) {
     val context = LocalContext.current
+    val scrollBehavior = rememberCollapsingTopBar()
+    val effectiveBottomPadding = if (bottomPadding == Dp.Unspecified) 0.dp else bottomPadding
     fun haptic() = Haptics.tick(context)
     val snapshot by vm.snapshot.collectAsState(initial = ScanSnapshot())
     val user by vm.loggedInUser.collectAsState(initial = null)
@@ -104,10 +108,12 @@ fun ReposScreen(vm: RepoViewModel) {
 
     Scaffold(
         containerColor = MiuixTheme.colorScheme.background,
+        // The outer Scaffold already consumes system bars; avoid double insets.
+        contentWindowInsets = WindowInsets(0),
         topBar = {
-            SmallTopAppBar(
-                color = MiuixTheme.colorScheme.background,
+            CollapsingTopBar(
                 title = t("仓库纳管"),
+                scrollBehavior = scrollBehavior,
                 actions = {
                     if (multiSelect) {
                         IconButton(onClick = {
@@ -146,12 +152,17 @@ fun ReposScreen(vm: RepoViewModel) {
             )
         },
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(bottom = effectiveBottomPadding)
+                .padding(horizontal = 12.dp),
+        ) {
             PullToRefresh(isRefreshing = refreshing, onRefresh = { haptic(); vm.refreshProfile() }) {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
                     state = lazyListState,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 88.dp),
                 ) {
                     item {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 14.dp)) {

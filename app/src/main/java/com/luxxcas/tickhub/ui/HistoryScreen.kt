@@ -4,6 +4,7 @@ import com.luxxcas.tickhub.util.t
 import com.luxxcas.tickhub.util.tFormat
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.collectAsState
@@ -26,7 +29,6 @@ import com.luxxcas.tickhub.data.TriggerStatus
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Close1
@@ -44,8 +46,10 @@ private fun formatEpoch(epochMillis: Long): String =
     Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()).format(fmt)
 
 @Composable
-fun HistoryScreen(vm: HistoryViewModel) {
+fun HistoryScreen(vm: HistoryViewModel, bottomPadding: Dp = Dp.Unspecified) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val scrollBehavior = rememberCollapsingTopBar()
+    val effectiveBottomPadding = if (bottomPadding == Dp.Unspecified) 0.dp else bottomPadding
     val logs by vm.logs.collectAsState(initial = emptyList())
     var multiSelect by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf(setOf<String>()) }
@@ -56,10 +60,11 @@ fun HistoryScreen(vm: HistoryViewModel) {
 
     Scaffold(
         containerColor = MiuixTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0),
         topBar = {
-            SmallTopAppBar(
-                color = MiuixTheme.colorScheme.background,
+            CollapsingTopBar(
                 title = t("触发历史"),
+                scrollBehavior = scrollBehavior,
                 actions = {
                     if (multiSelect) {
                         // Miuix top-bar actions are icon buttons with official
@@ -103,7 +108,7 @@ fun HistoryScreen(vm: HistoryViewModel) {
             )
         }
     ) { pad ->
-        Column(modifier = Modifier.fillMaxSize().padding(pad).padding(horizontal = 16.dp)) {
+        Column(modifier = Modifier.fillMaxSize().padding(pad).padding(bottom = effectiveBottomPadding).padding(horizontal = 16.dp)) {
             Text(t("最近 ") + "${logs.size}" + t(" 条记录"), style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
             Spacer(Modifier.height(12.dp))
 
@@ -116,8 +121,7 @@ fun HistoryScreen(vm: HistoryViewModel) {
             }
 
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 88.dp)
+                modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
             ) {
                 items(logs, key = { it.id }) { log ->
                     SwipeableCard(

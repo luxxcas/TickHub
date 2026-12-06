@@ -10,6 +10,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -50,14 +53,15 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Switch
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-fun SettingsScreen(vm: SettingsViewModel, onOpenLogs: (() -> Unit)? = null) {
+fun SettingsScreen(vm: SettingsViewModel, bottomPadding: Dp = Dp.Unspecified, onOpenLogs: (() -> Unit)? = null) {
     val context = LocalContext.current
+    val scrollBehavior = rememberCollapsingTopBar()
+    val effectiveBottomPadding = if (bottomPadding == Dp.Unspecified) 0.dp else bottomPadding
     val themeMode by vm.themeMode.collectAsState()
     val showExec by vm.showExecutionStatusFlow.collectAsState()
     val runTrack by vm.runTrackingFlow.collectAsState()
@@ -140,10 +144,11 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenLogs: (() -> Unit)? = null) {
     val scheme = MiuixTheme.colorScheme
     Scaffold(
         containerColor = scheme.background,
+        contentWindowInsets = WindowInsets(0),
         topBar = {
-            SmallTopAppBar(
+            CollapsingTopBar(
                 title = t("设置"),
-                color = scheme.background,
+                scrollBehavior = scrollBehavior,
                 actions = {
                     val themeLabel = t("切换主题")
                     val themeState = when (themeMode) {
@@ -175,9 +180,11 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenLogs: (() -> Unit)? = null) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .padding(bottom = effectiveBottomPadding)
                 .padding(horizontal = 16.dp)
-                .padding(top = 4.dp, bottom = 88.dp)
-                .verticalScroll(rememberScrollState()),
+                .padding(top = 4.dp)
+                .verticalScroll(rememberScrollState())
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
         ) {
             Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
                 Text(t("后台运行"), style = MiuixTheme.textStyles.headline1)
