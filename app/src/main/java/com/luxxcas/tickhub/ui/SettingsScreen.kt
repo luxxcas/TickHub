@@ -185,8 +185,8 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenLogs: (() -> Unit)? = null) {
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    t("国产 ROM 请开启「自启动」，否则划掉后台后不会执行。"),
-                    style = MiuixTheme.textStyles.footnote1,
+                    t("国产 ROM 请开启「自启动」，避免后台被杀。"),
+                    style = MiuixTheme.textStyles.body2,
                     color = scheme.onSurfaceVariantSummary,
                 )
                 Spacer(Modifier.height(12.dp))
@@ -276,7 +276,7 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenLogs: (() -> Unit)? = null) {
                     checked = holidayEnabled,
                     onCheckedChange = { vm.setHolidayEnabled(it) },
                     title = t("中国法定节假日"),
-                    summary = t("开启后拉取节假日数据，支持「法定工作日/节假日」周期。关闭会停用相关规则。"),
+                    summary = t("开启后可选用法定工作日/节假日周期，关闭会停用相关规则。"),
                     switchColors = tickHubSwitchColors(),
                 )
             }
@@ -288,7 +288,7 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenLogs: (() -> Unit)? = null) {
             Card(modifier = Modifier.fillMaxWidth()) {
                 BasicComponent(
                     title = t("调试日志"),
-                    summary = t("点此查看/导出日志；日志可能含用户名与私有仓库名，分享前请检查"),
+                    summary = t("点此查看/导出日志，分享前请检查隐私信息"),
                     onClick = { Haptics.tick(context); onOpenLogs?.invoke() },
                     onClickLabel = openLogsLabel,
                     endActions = {
@@ -307,8 +307,8 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenLogs: (() -> Unit)? = null) {
                 Text(t("网络恢复机制"), style = MiuixTheme.textStyles.headline1)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    t("到点唤醒手机，无网络时最多等待 3 分钟，联网后立即触发，避免夜间断网漏签。"),
-                    style = MiuixTheme.textStyles.footnote1,
+                    t("到点唤醒手机，断网最多等 3 分钟，联网后立即触发。"),
+                    style = MiuixTheme.textStyles.body2,
                     color = scheme.onSurfaceVariantSummary,
                 )
             }
