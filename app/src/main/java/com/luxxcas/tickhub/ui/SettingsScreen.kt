@@ -405,6 +405,7 @@ fun SettingsScreen(vm: SettingsViewModel, bottomPadding: Dp = Dp.Unspecified, on
             ) { Text(t("退出登录"), color = scheme.primary) }
         }
         }
+        }
     }
 }
 
