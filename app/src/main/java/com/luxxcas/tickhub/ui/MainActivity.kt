@@ -32,6 +32,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.luxxcas.tickhub.R
+import com.luxxcas.tickhub.ui.theme.CompactAppTextStyles
 import com.luxxcas.tickhub.ui.theme.TickHubTheme
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarDefaults
@@ -162,7 +163,9 @@ private fun TickHubApp() {
                     0 -> ReposScreen(repoVm, bottomPadding)
                     1 -> RulesScreen(ruleVm, bottomPadding)
                     2 -> HistoryScreen(historyVm, bottomPadding)
-                    3 -> SettingsScreen(settingsVm, bottomPadding, onOpenLogs = { showLogs = true })
+                    3 -> MiuixTheme(colors = MiuixTheme.colorScheme, textStyles = CompactAppTextStyles) {
+                        SettingsScreen(settingsVm, bottomPadding, onOpenLogs = { showLogs = true })
+                    }
                 }
             }
         }

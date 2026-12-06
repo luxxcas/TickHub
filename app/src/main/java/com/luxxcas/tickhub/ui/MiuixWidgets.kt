@@ -56,14 +56,11 @@ fun AppSwitch(
     description: String,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     val stateLabel = if (checked) t("开") else t("关")
     Switch(
         checked = checked,
-        onCheckedChange = {
-            onCheckedChange(it)
-            Haptics.tick(context)
-        },
+        // Miuix Switch has its own haptic; no manual tick (would double).
+        onCheckedChange = onCheckedChange,
         colors = tickHubSwitchColors(),
         modifier = modifier.semantics {
             contentDescription = description
@@ -78,13 +75,11 @@ fun AppCheckbox(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     Checkbox(
         state = if (checked) ToggleableState.On else ToggleableState.Off,
-        onClick = {
-            Haptics.tick(context)
-            onCheckedChange(!checked)
-        },
+        // Miuix Checkbox performs its own haptic (routed through TickHubHapticFeedback);
+        // no manual tick here — that would vibrate twice.
+        onClick = { onCheckedChange(!checked) },
         // Miuix defaults BOTH checkbox states to `secondary` (blue here);
         // an unchecked box must read as neutral, not as a selected one.
         colors = CheckboxDefaults.checkboxColors(

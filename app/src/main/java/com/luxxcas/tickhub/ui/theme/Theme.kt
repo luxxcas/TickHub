@@ -2,11 +2,15 @@ package com.luxxcas.tickhub.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.darkColorScheme
 import top.yukonga.miuix.kmp.theme.defaultTextStyles
 import top.yukonga.miuix.kmp.theme.lightColorScheme
+import com.luxxcas.tickhub.util.TickHubHapticFeedback
 
 /**
  * TickHub's palette expressed with Miuix colors. The app uses Miuix components
@@ -87,14 +91,33 @@ private val AppTextStyles = defaultTextStyles().let { s ->
     )
 }
 
+/**
+ * Settings and rule-editor are dense preference screens. Their rows use
+ * miuix BasicComponent, which hardcodes `headline1` (17sp) for row titles;
+ * the rest of the app uses `subtitle` (14sp bold) for the same role. Mapping
+ * headline1 -> subtitle here keeps those two screens visually consistent
+ * with the compact, information-dense style used everywhere else, without
+ * changing the global theme.
+ */
+internal val CompactAppTextStyles = AppTextStyles.copy(
+    headline1 = AppTextStyles.subtitle,
+)
+
 @Composable
 fun TickHubTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
+    val context = LocalContext.current
     MiuixTheme(
         colors = if (darkTheme) DarkColors else LightColors,
         textStyles = AppTextStyles,
-        content = content,
-    )
+    ) {
+        // All component-level haptics (miuix Checkbox/Slider/PullToRefresh,
+        // combinedClickable long-press, ...) go through our single tick so the
+        // in-app haptics switch governs everything and feedback never doubles.
+        CompositionLocalProvider(LocalHapticFeedback provides TickHubHapticFeedback(context)) {
+            content()
+        }
+    }
 }

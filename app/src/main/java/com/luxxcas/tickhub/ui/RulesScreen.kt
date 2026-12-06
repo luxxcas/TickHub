@@ -370,7 +370,7 @@ private fun RuleGroupList(
                     content = {
                         RuleCardContent(
                             rule = rule,
-                            onToggle = { Haptics.tick(context); onToggle(rule.id to it) },
+                            onToggle = { onToggle(rule.id to it) },
                             onEdit = { Haptics.tick(context); onEdit(rule) },
                             onTriggerNow = { Haptics.tick(context); onTriggerNow(rule) },
                             runningStart = if (showExec) running[rule.id] else null

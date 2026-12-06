@@ -93,7 +93,6 @@ fun SwipeableCard(
                             onSelect(it)
                             selectRevealed = it
                             revealed = false
-                            com.luxxcas.tickhub.util.Haptics.tick(ctx)
                             scope.launch { offsetX.animateTo(if (it) selectWidthPx else 0f, spring(dampingRatio = 0.8f, stiffness = 420f)) }
                         },
                     )
