@@ -187,69 +187,76 @@ fun RulesScreen(vm: RuleViewModel, bottomPadding: Dp = Dp.Unspecified) {
             )
         }
     ) { pad ->
-        Column(modifier = Modifier.fillMaxSize().padding(pad).padding(bottom = effectiveBottomPadding).padding(horizontal = 16.dp)) {
-        if (selectedWorkflows.isEmpty()) {
-            Spacer(Modifier.height(16.dp))
-            Text(
-                t("请先在「仓库」页勾选要纳管的工作流，再来创建规则"),
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-        } else if (rules.isEmpty()) {
-            // 已勾选工作流但还没有规则时给出明确空态，避免页面看起来坏了
-            Spacer(Modifier.height(16.dp))
-            Text(
-                t("还没有规则，点击右上角 ＋ 新建规则"),
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-        }
-        Spacer(Modifier.height(12.dp))
-
-        Column(
+        // LazyColumn's nested-scroll reaches the collapsing TopAppBar; a plain
+        // Column.verticalScroll does not. Groups stay as items so the whole
+        // screen scrolls as one list.
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(androidx.compose.foundation.rememberScrollState())
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .padding(pad)
+                .padding(bottom = effectiveBottomPadding)
+                .padding(horizontal = 16.dp)
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
         ) {
-            groups.forEach { (_, groupRules) ->
-                Text(
-                    groupNameOf(groupRules.first()),
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
-                )
-                RuleGroupList(
-                    rules = groupRules,
-                    context = context,
-                    multiSelect = multiSelect,
-                    selectedIds = selectedIds,
-                    onSelect = { id, sel ->
-                        multiSelect = true
-                        selectedIds = if (sel) selectedIds + id else selectedIds - id
-                    },
-                    onClickRule = { id ->
-                        selectedIds = if (selectedIds.contains(id)) selectedIds - id else selectedIds + id
-                    },
-                    onDelete = { vm.deleteRule(it) },
-                    onToggle = { vm.setRuleEnabled(it.first, it.second) },
-                    onEdit = { editing = it },
-                    onTriggerNow = { confirmTrigger = it },
-                    showExec = showExec,
-                    running = running,
-                    onReorder = { newGroupRules ->
-                        // splice this group's new order back into the global orderedRules
-                        val idSet = groupRules.map { it.id }.toSet()
-                        var cursor = 0
-                        val newIds = orderedRules.map { r ->
-                            if (r.id in idSet) newGroupRules.getOrNull(cursor++)?.id ?: r.id else r.id
-                        }
-                        localOrder = newIds
-                        vm.saveOrder("rules", newIds)
-                    }
-                )
+            item {
+                if (selectedWorkflows.isEmpty()) {
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        t("请先在「仓库」页勾选要纳管的工作流，再来创建规则"),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                } else if (rules.isEmpty()) {
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        t("还没有规则，点击右上角 ＋ 新建规则"),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                }
             }
-        }
+            groups.forEach { (_, groupRules) ->
+                item(key = "header_${groupRules.first().id}") {
+                    Text(
+                        groupNameOf(groupRules.first()),
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
+                    )
+                }
+                item(key = "group_${groupRules.first().id}") {
+                    RuleGroupList(
+                        rules = groupRules,
+                        context = context,
+                        multiSelect = multiSelect,
+                        selectedIds = selectedIds,
+                        onSelect = { id, sel ->
+                            multiSelect = true
+                            selectedIds = if (sel) selectedIds + id else selectedIds - id
+                        },
+                        onClickRule = { id ->
+                            selectedIds = if (selectedIds.contains(id)) selectedIds - id else selectedIds + id
+                        },
+                        onDelete = { vm.deleteRule(it) },
+                        onToggle = { vm.setRuleEnabled(it.first, it.second) },
+                        onEdit = { editing = it },
+                        onTriggerNow = { confirmTrigger = it },
+                        showExec = showExec,
+                        running = running,
+                        onReorder = { newGroupRules ->
+                            val idSet = groupRules.map { it.id }.toSet()
+                            var cursor = 0
+                            val newIds = orderedRules.map { r ->
+                                if (r.id in idSet) newGroupRules.getOrNull(cursor++)?.id ?: r.id else r.id
+                            }
+                            localOrder = newIds
+                            vm.saveOrder("rules", newIds)
+                        }
+                    )
+                }
+            }
         }
     }
 }

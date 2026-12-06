@@ -176,16 +176,20 @@ fun SettingsScreen(vm: SettingsViewModel, bottomPadding: Dp = Dp.Unspecified, on
             )
         },
     ) { padding ->
-        Column(
+        // LazyColumn so nested scroll reaches the collapsing TopAppBar. All
+        // cards live in a single item — there are few and it keeps the existing
+        // card layout intact.
+        androidx.compose.foundation.lazy.LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .padding(bottom = effectiveBottomPadding)
                 .padding(horizontal = 16.dp)
                 .padding(top = 4.dp)
-                .verticalScroll(rememberScrollState())
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
         ) {
+        item {
+        Column {
             Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
                 Text(t("后台运行"), style = MiuixTheme.textStyles.headline1)
                 Spacer(Modifier.height(8.dp))
@@ -399,6 +403,7 @@ fun SettingsScreen(vm: SettingsViewModel, bottomPadding: Dp = Dp.Unspecified, on
                 onClick = { Haptics.tick(context); confirmLogout = true },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(t("退出登录"), color = scheme.primary) }
+        }
         }
     }
 }
