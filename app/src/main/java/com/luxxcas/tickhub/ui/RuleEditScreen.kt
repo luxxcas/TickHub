@@ -6,6 +6,9 @@ import com.luxxcas.tickhub.util.tFormat
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -142,7 +145,7 @@ fun RuleEditScreen(
                     summary = slot,
                     // Long-press removes a slot (tap still opens the time wheel).
                     modifier = Modifier.pointerInput(Unit) {
-                        androidx.compose.foundation.gestures.detectTapGestures(
+                        detectTapGestures(
                             onLongPress = {
                                 if (timeSlots.size > 1) {
                                     Haptics.tick(context)
