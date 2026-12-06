@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.luxxcas.tickhub.data.Rule
 import com.luxxcas.tickhub.data.RuleStatus
@@ -96,6 +97,9 @@ fun RuleEditScreen(
         modifier = Modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
+            // Edge-to-edge is on, so the scroll root must respect the status
+            // bar inset — otherwise the title is drawn behind the status bar.
+            .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars)
             .padding(horizontal = 16.dp)
             .padding(top = 12.dp, bottom = 120.dp),
     ) {
@@ -106,7 +110,7 @@ fun RuleEditScreen(
         Spacer(Modifier.height(16.dp))
 
         // ① Workflow selection — HyperOS style: a card of checkable rows.
-        SmallTitle(text = t("① 选择仓库 / 工作流"))
+        SmallTitle(text = t("① 选择仓库 / 工作流"), insideMargin = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp))
         Card(modifier = Modifier.fillMaxWidth()) {
             if (grouped.isEmpty()) {
                 Text(
@@ -130,12 +134,24 @@ fun RuleEditScreen(
         Spacer(Modifier.height(16.dp))
 
         // ② Trigger times — each slot is a row with a value and a right arrow.
-        SmallTitle(text = t("② 触发时间"))
+        SmallTitle(text = t("② 触发时间"), insideMargin = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp))
         Card(modifier = Modifier.fillMaxWidth()) {
             timeSlots.forEachIndexed { idx, slot ->
                 ArrowPreference(
                     title = t("时间") + " ${idx + 1}",
                     summary = slot,
+                    // Long-press removes a slot (tap still opens the time wheel).
+                    modifier = Modifier.pointerInput(Unit) {
+                        androidx.compose.foundation.gestures.detectTapGestures(
+                            onLongPress = {
+                                if (timeSlots.size > 1) {
+                                    Haptics.tick(context)
+                                    clearError()
+                                    timeSlots = timeSlots.filterIndexed { i, _ -> i != idx }.distinct().sorted()
+                                }
+                            },
+                        )
+                    },
                     onClick = { clearError(); editingSlotIndex = idx },
                 )
             }
@@ -154,7 +170,7 @@ fun RuleEditScreen(
         Spacer(Modifier.height(16.dp))
 
         // ③ Repeat pattern — dropdown value rows with the ^v affordance.
-        SmallTitle(text = t("③ 重复周期"))
+        SmallTitle(text = t("③ 重复周期"), insideMargin = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp))
         Card(modifier = Modifier.fillMaxWidth()) {
             val repeatTypes = RuleType.entries.filter { it != RuleType.WEEKDAYS }
             val repeatLabels = repeatTypes.map { t(RULE_TYPE_LABELS[it] ?: it.name) }
@@ -217,7 +233,7 @@ fun RuleEditScreen(
         Spacer(Modifier.height(16.dp))
 
         // ④ Random drift — dropdown value row with the ^v affordance.
-        SmallTitle(text = t("④ 随机漂移"))
+        SmallTitle(text = t("④ 随机漂移"), insideMargin = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp))
         Card(modifier = Modifier.fillMaxWidth()) {
             val driftOptions = listOf(0, 10, 30, 60)
             val driftLabels = driftOptions.map { if (it == 0) t("不漂移") else "$it" + t("分") }
