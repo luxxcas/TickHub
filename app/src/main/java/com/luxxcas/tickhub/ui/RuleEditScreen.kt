@@ -24,9 +24,8 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.rememberSymbolPainter
-import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
@@ -163,12 +162,10 @@ fun RuleEditScreen(
                     ),
                     endActions = {
                         Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Next, weight = SymbolWeights.Light),
+                            imageVector = MiuixIcons.Symbol.Next.toImageVector(),
                             contentDescription = null,
                             modifier = Modifier.size(width = 10.dp, height = 16.dp),
-                            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
-                                MiuixTheme.colorScheme.onSurfaceVariantSummary
-                            ),
+                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
                     },
                 )
