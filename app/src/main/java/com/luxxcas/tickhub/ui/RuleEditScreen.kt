@@ -4,6 +4,7 @@ import android.widget.Toast
 import com.luxxcas.tickhub.util.t
 import com.luxxcas.tickhub.util.tFormat
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -25,7 +25,6 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.DropdownArrowEndAction
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -133,15 +132,12 @@ fun RuleEditScreen(
             }
             grouped.forEach { (repoId, wfs) ->
                 val selectedCount = wfs.count { selectedIds.contains(it.id) }
-                BasicComponent(
+                ArrowPreference(
                     title = repoLabel(repoId),
                     summary = if (selectedCount > 0) "$selectedCount/${wfs.size}" + t(" 已选") else "${wfs.size}" + t(" 个工作流"),
-                    modifier = Modifier.clickable {
+                    onClick = {
                         clearError()
                         expandedRepo = if (expandedRepo == repoId) null else repoId
-                    },
-                    endActions = {
-                        DropdownArrowEndAction(actionColor = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                     },
                 )
                 if (expandedRepo == repoId) {
@@ -149,6 +145,12 @@ fun RuleEditScreen(
                         CheckboxPreference(
                             title = wf.name,
                             checked = selectedIds.contains(wf.id),
+                            // Our theme's `secondary` is blue (used for status chips), but
+                            // miuix paints UNCHECKED boxes with secondary — override it to
+                            // grey so only selected workflows show a blue box with a tick.
+                            checkboxColors = top.yukonga.miuix.kmp.basic.CheckboxDefaults.checkboxColors(
+                                uncheckedBackgroundColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            ),
                             onCheckedChange = { checked ->
                                 clearError()
                                 selectedIds = if (checked) selectedIds + wf.id else selectedIds - wf.id
