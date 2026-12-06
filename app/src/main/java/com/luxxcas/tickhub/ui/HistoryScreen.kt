@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -22,9 +23,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.luxxcas.tickhub.data.TriggerLog
 import com.luxxcas.tickhub.data.TriggerStatus
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Close
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.SelectAll
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.Instant
 import java.time.ZoneId
@@ -54,25 +62,42 @@ fun HistoryScreen(vm: HistoryViewModel) {
                 title = t("触发历史"),
                 actions = {
                     if (multiSelect) {
-                        AppTextButton(
-                            text = t("全选"),
-                            onClick = {
-                                com.luxxcas.tickhub.util.Haptics.tick(context)
-                                selectedIds = if (selectedLogIds.size == logs.size) emptySet() else logs.map { it.id }.toSet()
-                            },
-                        )
-                        AppTextButton(
-                            text = t("删除"),
-                            onClick = {
-                                com.luxxcas.tickhub.util.Haptics.tick(context)
-                                selectedLogIds.forEach { vm.deleteLog(it) }
-                                selectedIds = emptySet(); multiSelect = false
-                            },
-                        )
-                        AppTextButton(
-                            text = t("取消"),
-                            onClick = { com.luxxcas.tickhub.util.Haptics.tick(context); multiSelect = false; selectedIds = emptySet() },
-                        )
+                        // Miuix top-bar actions are icon buttons with official
+                        // symbols, not filled text buttons crowded side by side.
+                        IconButton(onClick = {
+                            com.luxxcas.tickhub.util.Haptics.tick(context)
+                            selectedIds = if (selectedLogIds.size == logs.size) emptySet() else logs.map { it.id }.toSet()
+                        }) {
+                            Icon(
+                                imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(),
+                                contentDescription = t("全选"),
+                                modifier = Modifier.size(24.dp),
+                                tint = MiuixTheme.colorScheme.onBackground,
+                            )
+                        }
+                        IconButton(onClick = {
+                            com.luxxcas.tickhub.util.Haptics.tick(context)
+                            selectedLogIds.forEach { vm.deleteLog(it) }
+                            selectedIds = emptySet(); multiSelect = false
+                        }) {
+                            Icon(
+                                imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
+                                contentDescription = t("删除"),
+                                modifier = Modifier.size(24.dp),
+                                tint = MiuixTheme.colorScheme.onBackground,
+                            )
+                        }
+                        IconButton(onClick = {
+                            com.luxxcas.tickhub.util.Haptics.tick(context)
+                            multiSelect = false; selectedIds = emptySet()
+                        }) {
+                            Icon(
+                                imageVector = MiuixIcons.Symbol.Close.toImageVector(),
+                                contentDescription = t("取消"),
+                                modifier = Modifier.size(24.dp),
+                                tint = MiuixTheme.colorScheme.onBackground,
+                            )
+                        }
                     }
                 }
             )

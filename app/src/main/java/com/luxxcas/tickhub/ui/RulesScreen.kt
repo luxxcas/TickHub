@@ -12,10 +12,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Close
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.SelectAll
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -133,25 +139,37 @@ fun RulesScreen(vm: RuleViewModel) {
                 title = t("触发规则"),
                 actions = {
                     if (multiSelect) {
-                        AppTextButton(
-                            text = t("全选"),
-                            onClick = {
-                                Haptics.tick(context)
-                                selectedIds = if (selectedIds.size == rules.size) emptySet() else rules.map { it.id }.toSet()
-                            },
-                        )
-                        AppTextButton(
-                            text = t("删除"),
-                            onClick = {
-                                Haptics.tick(context)
-                                selectedIds.forEach { vm.deleteRule(it) }
-                                selectedIds = emptySet(); multiSelect = false
-                            },
-                        )
-                        AppTextButton(
-                            text = t("取消"),
-                            onClick = { Haptics.tick(context); multiSelect = false; selectedIds = emptySet() },
-                        )
+                        IconButton(onClick = {
+                            Haptics.tick(context)
+                            selectedIds = if (selectedIds.size == rules.size) emptySet() else rules.map { it.id }.toSet()
+                        }) {
+                            Icon(
+                                imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(),
+                                contentDescription = t("全选"),
+                                modifier = androidx.compose.ui.Modifier.size(24.dp),
+                                tint = MiuixTheme.colorScheme.onBackground,
+                            )
+                        }
+                        IconButton(onClick = {
+                            Haptics.tick(context)
+                            selectedIds.forEach { vm.deleteRule(it) }
+                            selectedIds = emptySet(); multiSelect = false
+                        }) {
+                            Icon(
+                                imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
+                                contentDescription = t("删除"),
+                                modifier = androidx.compose.ui.Modifier.size(24.dp),
+                                tint = MiuixTheme.colorScheme.onBackground,
+                            )
+                        }
+                        IconButton(onClick = { Haptics.tick(context); multiSelect = false; selectedIds = emptySet() }) {
+                            Icon(
+                                imageVector = MiuixIcons.Symbol.Close.toImageVector(),
+                                contentDescription = t("取消"),
+                                modifier = androidx.compose.ui.Modifier.size(24.dp),
+                                tint = MiuixTheme.colorScheme.onBackground,
+                            )
+                        }
                     } else {
                         val newRuleLabel = t("新建规则")
                         IconButton(

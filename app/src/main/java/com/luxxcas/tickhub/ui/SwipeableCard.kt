@@ -2,6 +2,7 @@ package com.luxxcas.tickhub.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import com.luxxcas.tickhub.util.t
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -13,6 +14,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -107,7 +111,12 @@ fun SwipeableCard(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    DeleteLineIcon(tint = MiuixTheme.colorScheme.error, modifier = Modifier.size(28.dp))
+                    Icon(
+                        imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
+                        contentDescription = t("删除"),
+                        modifier = Modifier.size(28.dp),
+                        tint = MiuixTheme.colorScheme.error,
+                    )
                 }
             }
         }

@@ -31,10 +31,17 @@ import com.luxxcas.tickhub.util.Haptics
 import sh.calvin.reorderable.ReorderableItem
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Close
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.SelectAll
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -103,25 +110,37 @@ fun ReposScreen(vm: RepoViewModel) {
                 title = t("仓库纳管"),
                 actions = {
                     if (multiSelect) {
-                        AppTextButton(
-                            text = t("全选"),
-                            onClick = {
-                                haptic()
-                                selectedRepoIds = if (selectedRepoIds.size == repos.size) emptySet() else repos.map { it.id }.toSet()
-                            },
-                        )
-                        AppTextButton(
-                            text = t("删除"),
-                            onClick = {
-                                haptic()
-                                selectedRepoIds.forEach { vm.removeRepo(it) }
-                                selectedRepoIds = emptySet(); multiSelect = false
-                            },
-                        )
-                        AppTextButton(
-                            text = t("取消"),
-                            onClick = { haptic(); multiSelect = false; selectedRepoIds = emptySet() },
-                        )
+                        IconButton(onClick = {
+                            haptic()
+                            selectedRepoIds = if (selectedRepoIds.size == repos.size) emptySet() else repos.map { it.id }.toSet()
+                        }) {
+                            Icon(
+                                imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(),
+                                contentDescription = t("全选"),
+                                modifier = Modifier.size(24.dp),
+                                tint = MiuixTheme.colorScheme.onBackground,
+                            )
+                        }
+                        IconButton(onClick = {
+                            haptic()
+                            selectedRepoIds.forEach { vm.removeRepo(it) }
+                            selectedRepoIds = emptySet(); multiSelect = false
+                        }) {
+                            Icon(
+                                imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
+                                contentDescription = t("删除"),
+                                modifier = Modifier.size(24.dp),
+                                tint = MiuixTheme.colorScheme.onBackground,
+                            )
+                        }
+                        IconButton(onClick = { haptic(); multiSelect = false; selectedRepoIds = emptySet() }) {
+                            Icon(
+                                imageVector = MiuixIcons.Symbol.Close.toImageVector(),
+                                contentDescription = t("取消"),
+                                modifier = Modifier.size(24.dp),
+                                tint = MiuixTheme.colorScheme.onBackground,
+                            )
+                        }
                     }
                 },
             )
