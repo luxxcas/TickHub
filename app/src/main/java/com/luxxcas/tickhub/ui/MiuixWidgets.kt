@@ -277,6 +277,8 @@ fun MessageDialog(
     text: String,
     onDismiss: () -> Unit,
     confirmLabel: String = t("确定"),
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
 ) {
     WindowDialog(
         show = true,
@@ -285,11 +287,28 @@ fun MessageDialog(
         onDismissRequest = onDismiss,
     ) {
         val dismiss = LocalDismissState.current
-        AppTextButton(
-            text = confirmLabel,
-            onClick = { dismiss?.invoke(); onDismiss() },
-            colors = ButtonDefaults.textButtonColorsPrimary(),
-            modifier = Modifier.fillMaxWidth(),
-        )
+        if (actionLabel != null && onAction != null) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                AppTextButton(
+                    text = confirmLabel,
+                    onClick = { dismiss?.invoke(); onDismiss() },
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.padding(12.dp))
+                AppTextButton(
+                    text = actionLabel,
+                    onClick = { dismiss?.invoke(); onAction() },
+                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        } else {
+            AppTextButton(
+                text = confirmLabel,
+                onClick = { dismiss?.invoke(); onDismiss() },
+                colors = ButtonDefaults.textButtonColorsPrimary(),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }

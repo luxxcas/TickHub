@@ -126,9 +126,13 @@ fun SettingsScreen(vm: SettingsViewModel, onOpenLogs: (() -> Unit)? = null) {
         }
     }
     if (showReleaseNotes && update is UpdateState.Available) {
+        val release = update.release
         MessageDialog(
-            title = t("发现新版本") + " " + update.release.version,
-            text = update.release.notes.ifBlank { t("查看更新日志") },
+            title = t("发现新版本") + " " + release.version,
+            text = release.notes.ifBlank { t("请前往浏览器查看并下载") },
+            confirmLabel = t("稍后"),
+            actionLabel = t("去下载"),
+            onAction = { openUrl(context, release.url) },
             onDismiss = { showReleaseNotes = false },
         )
     }
