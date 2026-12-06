@@ -38,7 +38,7 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close
+import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.SelectAll
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -135,7 +135,7 @@ fun ReposScreen(vm: RepoViewModel) {
                         }
                         IconButton(onClick = { haptic(); multiSelect = false; selectedRepoIds = emptySet() }) {
                             Icon(
-                                imageVector = MiuixIcons.Symbol.Close.toImageVector(),
+                                imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
                                 contentDescription = t("取消"),
                                 modifier = Modifier.size(24.dp),
                                 tint = MiuixTheme.colorScheme.onBackground,
