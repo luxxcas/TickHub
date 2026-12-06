@@ -8,21 +8,26 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.rememberSymbolPainter
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import androidx.compose.runtime.Composable
@@ -33,7 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.unit.dp
 import com.luxxcas.tickhub.data.Rule
 import com.luxxcas.tickhub.data.RuleStatus
@@ -140,22 +145,32 @@ fun RuleEditScreen(
         SmallTitle(text = t("② 触发时间"), insideMargin = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp))
         Card(modifier = Modifier.fillMaxWidth()) {
             timeSlots.forEachIndexed { idx, slot ->
-                ArrowPreference(
+                // BasicComponent keeps the Miuix look; combinedClickable adds
+                // long-press-to-delete, which miuix components don't expose.
+                BasicComponent(
                     title = t("时间") + " ${idx + 1}",
                     summary = slot,
-                    // Long-press removes a slot (tap still opens the time wheel).
-                    modifier = Modifier.pointerInput(Unit) {
-                        detectTapGestures(
-                            onLongPress = {
-                                if (timeSlots.size > 1) {
-                                    Haptics.tick(context)
-                                    clearError()
-                                    timeSlots = timeSlots.filterIndexed { i, _ -> i != idx }.distinct().sorted()
-                                }
-                            },
+                    modifier = Modifier.combinedClickable(
+                        role = androidx.compose.ui.semantics.Role.Button,
+                        onClick = { clearError(); editingSlotIndex = idx },
+                        onLongClick = {
+                            if (timeSlots.size > 1) {
+                                Haptics.tick(context)
+                                clearError()
+                                timeSlots = timeSlots.filterIndexed { i, _ -> i != idx }.distinct().sorted()
+                            }
+                        },
+                    ),
+                    endActions = {
+                        Icon(
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Next, weight = SymbolWeights.Light),
+                            contentDescription = null,
+                            modifier = Modifier.size(width = 10.dp, height = 16.dp),
+                            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
+                                MiuixTheme.colorScheme.onSurfaceVariantSummary
+                            ),
                         )
                     },
-                    onClick = { clearError(); editingSlotIndex = idx },
                 )
             }
             ArrowPreference(
