@@ -151,12 +151,12 @@ fun ChoiceChip(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MiuixTheme.colorScheme
-    val context = LocalContext.current
     Button(
-        onClick = {
-            onClick()
-            Haptics.tick(context)
-        },
+        // The caller owns the haptic (see RuleEditScreen) — no double tick.
+        onClick = onClick,
+        // Miuix Button defaults to 16dp horizontal padding, far too wide for
+        // seven chips sharing one row. Compact it so labels fit.
+        insideMargin = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 9.dp),
         modifier = modifier,
         colors = ButtonDefaults.buttonColors(
             color = if (selected) scheme.primary else scheme.secondaryVariant,

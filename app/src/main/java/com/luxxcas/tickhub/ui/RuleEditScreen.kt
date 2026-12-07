@@ -223,7 +223,7 @@ fun RuleEditScreen(
                 title = t("重复方式"),
                 items = repeatLabels,
                 selectedIndex = repeatTypes.indexOf(type).coerceAtLeast(0),
-                onSelectedIndexChange = { Haptics.tick(context); clearError(); type = repeatTypes[it] },
+                onSelectedIndexChange = { clearError(); type = repeatTypes[it] },
             )
             Text(
                 t("需打开「中国法定节假日」，目前仅匹配中国地区法定日"),
@@ -245,7 +245,7 @@ fun RuleEditScreen(
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
                     ) {
                         (1..7).forEach { d ->
                             ChoiceChip(
@@ -288,7 +288,7 @@ fun RuleEditScreen(
                 summary = t("规避签到规律检测"),
                 items = driftLabels,
                 selectedIndex = driftOptions.indexOf(driftMinutes).coerceAtLeast(0),
-                onSelectedIndexChange = { Haptics.tick(context); clearError(); driftMinutes = driftOptions[it] },
+                onSelectedIndexChange = { clearError(); driftMinutes = driftOptions[it] },
             )
         }
         Spacer(Modifier.height(24.dp))
