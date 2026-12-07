@@ -152,6 +152,19 @@ JDK 21 and Android SDK are required.
 
 Design notes, data model, and release details are in [`docs/TickHub-开发需求文档.md`](docs/TickHub-开发需求文档.md).
 
+## Acknowledgments
+
+TickHub stands on the shoulders of these open-source projects — with thanks:
+
+- **[Miuix](https://github.com/compose-miuix-ui/miuix)**: the entire UI is built on its HyperOS-style components — navigation, switches, cards, dialogs, and pull-to-refresh.
+- **[Reorderable](https://github.com/Calvin-LL/Reorderable)**: long-press drag-to-reorder for rule and repository cards.
+- **[OkHttp](https://github.com/square/okhttp)**: all HTTPS communication with the GitHub API.
+- **[kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization)** and **[kotlinx.coroutines](https://github.com/Kotlin/kotlinx.coroutines)**: data parsing and concurrency.
+- **[Jetpack Compose](https://developer.android.com/jetpack/compose)**, **WorkManager**, **DataStore**, and **security-crypto**: UI, background execution, local storage, and credential protection.
+- **[Lucide Icons](https://github.com/lucide-icons/lucide)**: several icons are derived from it (ISC license).
+
+The full list and license details are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ## License
 
-Licensed under [Apache License 2.0](LICENSE). Third-party notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Licensed under [Apache License 2.0](LICENSE).

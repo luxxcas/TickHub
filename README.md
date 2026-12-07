@@ -152,6 +152,19 @@ app/src/main/java/com/luxxcas/tickhub/
 
 更多设计、数据模型与发布说明见 [`docs/TickHub-开发需求文档.md`](docs/TickHub-开发需求文档.md)。
 
+## 致谢
+
+TickHub 站在以下开源项目的肩膀上，谨此感谢：
+
+- **[Miuix](https://github.com/compose-miuix-ui/miuix)**：整套界面基于它的 HyperOS 风格组件构建，导航、开关、卡片、弹窗、下拉刷新都来自它。没有它就没有现在这套观感。
+- **[Reorderable](https://github.com/Calvin-LL/Reorderable)**：规则与仓库卡片的长按拖拽排序由它实现。
+- **[OkHttp](https://github.com/square/okhttp)**：与 GitHub API 的所有 HTTPS 通信。
+- **[kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization)** 与 **[kotlinx.coroutines](https://github.com/Kotlin/kotlinx.coroutines)**：数据解析与并发。
+- **[Jetpack Compose](https://developer.android.com/jetpack/compose)**、**WorkManager**、**DataStore** 与 **security-crypto**：UI、后台执行、本地存储与凭据保护。
+- **[Lucide Icons](https://github.com/lucide-icons/lucide)**：部分图标源自它（ISC 许可）。
+
+完整清单与许可信息见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
 ## 许可
 
-本项目以 [Apache License 2.0](LICENSE) 开源。第三方依赖许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+本项目以 [Apache License 2.0](LICENSE) 开源。
