@@ -129,8 +129,8 @@ fun RulesScreen(vm: RuleViewModel, bottomPadding: Dp = Dp.Unspecified) {
             title = t("确认立即触发"),
             text = t("将立即触发「") + ruleToTrigger.workflowNames.joinToString(t("、")).ifBlank { ruleToTrigger.workflowName } + t("」，确定继续？"),
             confirmLabel = t("确认触发"),
-            onConfirm = { Haptics.tick(context); vm.triggerNow(ruleToTrigger); confirmTrigger = null },
-            onDismiss = { Haptics.tick(context); confirmTrigger = null },
+            onConfirm = { vm.triggerNow(ruleToTrigger); confirmTrigger = null },
+            onDismiss = { confirmTrigger = null },
         )
     }
 
@@ -371,8 +371,8 @@ private fun RuleGroupList(
                         RuleCardContent(
                             rule = rule,
                             onToggle = { onToggle(rule.id to it) },
-                            onEdit = { Haptics.tick(context); onEdit(rule) },
-                            onTriggerNow = { Haptics.tick(context); onTriggerNow(rule) },
+                            onEdit = { onEdit(rule) },
+                            onTriggerNow = { onTriggerNow(rule) },
                             runningStart = if (showExec) running[rule.id] else null
                         )
                     }

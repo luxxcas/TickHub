@@ -375,7 +375,6 @@ fun RuleEditScreen(
         TimePickerDialog(
             initial = timeSlots[idx],
             onConfirm = { v ->
-                Haptics.tick(context)
                 clearError()
                 timeSlots = timeSlots.mapIndexed { i, s -> if (i == idx) v else s }.distinct().sorted()
                 editingSlotIndex = null
@@ -383,10 +382,9 @@ fun RuleEditScreen(
             onDismiss = { editingSlotIndex = null }
         )
     }
-    if (showInterval) IntervalDialog(interval, { Haptics.tick(context); clearError(); interval = it; showInterval = false }, { showInterval = false })
+    if (showInterval) IntervalDialog(interval, { clearError(); interval = it; showInterval = false }, { showInterval = false })
     if (showDate) {
         DatePickerDialog(if (dateTarget == "once") onceDate else startDate, { v ->
-            Haptics.tick(context)
             clearError()
             if (dateTarget == "once") onceDate = v else startDate = v
             showDate = false

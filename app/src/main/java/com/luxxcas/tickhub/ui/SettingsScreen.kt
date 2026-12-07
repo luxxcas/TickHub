@@ -98,7 +98,6 @@ fun SettingsScreen(vm: SettingsViewModel, bottomPadding: Dp = Dp.Unspecified, on
             confirmLabel = t("确认退出"),
             danger = true,
             onConfirm = {
-                Haptics.tick(context)
                 confirmLogout = false
                 vm.logout()
             },

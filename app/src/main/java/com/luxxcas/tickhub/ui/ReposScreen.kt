@@ -98,7 +98,6 @@ fun ReposScreen(vm: RepoViewModel, bottomPadding: Dp = Dp.Unspecified) {
             text = t("将立即触发工作流「") + wf.name + t("」，确定继续？"),
             confirmLabel = t("确认触发"),
             onConfirm = {
-                haptic()
                 vm.triggerWorkflowNow(fullName, wf.id, wf.name)
                 confirmWf = null
             },
