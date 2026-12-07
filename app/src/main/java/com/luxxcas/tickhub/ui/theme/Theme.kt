@@ -3,7 +3,6 @@ package com.luxxcas.tickhub.ui.theme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -109,7 +108,6 @@ fun TickHubTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    val context = LocalContext.current
     MiuixTheme(
         colors = if (darkTheme) DarkColors else LightColors,
         textStyles = AppTextStyles,
@@ -117,7 +115,7 @@ fun TickHubTheme(
         // All component-level haptics (miuix Checkbox/Slider/PullToRefresh,
         // combinedClickable long-press, ...) go through our single tick so the
         // in-app haptics switch governs everything and feedback never doubles.
-        CompositionLocalProvider(LocalHapticFeedback provides TickHubHapticFeedback(context)) {
+        CompositionLocalProvider(LocalHapticFeedback provides TickHubHapticFeedback()) {
             content()
         }
     }

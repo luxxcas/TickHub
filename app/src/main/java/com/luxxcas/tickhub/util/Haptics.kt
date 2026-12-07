@@ -1,48 +1,57 @@
 package com.luxxcas.tickhub.util
 
 import android.content.Context
-import android.os.Build
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
+import android.view.HapticFeedbackConstants
+import android.view.View
+import androidx.core.view.HapticFeedbackConstantsCompat
 
-/** Single shared haptic feedback: MIUI-style short crisp "tick" everywhere. */
+/**
+ * Single shared haptic entry for the whole app.
+ *
+ * Uses [View.performHapticFeedback] instead of talking to [android.os.Vibrator]
+ * directly. That matters: performHapticFeedback respects the user's system
+ * haptics setting and the device's own tuned effect — this is the crisp "da"
+ * (哒) feel HyperOS/miuix components produce. A raw Vibrator.vibrate(EFFECT_TICK)
+ * bypasses those settings and feels different (usually duller / longer).
+ *
+ * [enabled] is the in-app switch; the system setting is honoured by the View.
+ */
 object Haptics {
     @Volatile
     var enabled: Boolean = true
 
-    // 进程内缓存（applicationContext）：拨轮等高频 tick 不再每次查系统服务
+    // The Activity decor view is installed once at startup and reused by all ticks.
     @Volatile
-    private var cachedVibrator: Vibrator? = null
+    private var view: View? = null
 
-    private fun vibratorOf(context: Context): Vibrator? {
-        cachedVibrator?.let { return it }
-        return synchronized(this) {
-            cachedVibrator?.let { return@synchronized it }
-            val app = context.applicationContext
-            val v: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                (app.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
-            } else {
-                @Suppress("DEPRECATION")
-                app.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-            }
-            if (v != null) cachedVibrator = v
-            v
-        }
+    fun install(view: View) {
+        this.view = view
     }
 
-    fun tick(context: Context) {
+    /**
+     * Default UI click — the light, crisp tick miuix uses for buttons/rows.
+     * The [context] parameter is kept for call-site compatibility; haptics go
+     * through the installed decor View so they inherit system tuning.
+     */
+    fun tick(@Suppress("UNUSED_PARAMETER") context: Context) {
+        perform(VIRTUAL_KEY)
+    }
+
+    /**
+     * Component-level haptic forwarded from Compose's LocalHapticFeedback.
+     * Keep the semantic constant so ToggleOn/Off, LongPress and SegmentTick
+     * each produce their own system-tuned effect.
+     */
+    fun perform(type: Int) {
         if (!enabled) return
-        val vibrator = vibratorOf(context) ?: return
-        runCatching {
-            when {
-                // system-defined EFFECT_TICK is the short, crisp "da" click used by MIUI toggles
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ->
-                    vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ->
-                    vibrator.vibrate(VibrationEffect.createOneShot(10, 180))
-                else -> @Suppress("DEPRECATION") vibrator.vibrate(10)
-            }
-        }
+        val v = view ?: return
+        runCatching { v.performHapticFeedback(type) }
     }
+
+    // Semantic constants for TickHubHapticFeedback (miuix component feedback).
+    val TOGGLE_ON: Int = HapticFeedbackConstantsCompat.TOGGLE_ON
+    val TOGGLE_OFF: Int = HapticFeedbackConstantsCompat.TOGGLE_OFF
+    val LONG_PRESS: Int = HapticFeedbackConstants.LONG_PRESS
+    val SEGMENT_TICK: Int = HapticFeedbackConstantsCompat.SEGMENT_TICK
+    val VIRTUAL_KEY: Int = HapticFeedbackConstantsCompat.VIRTUAL_KEY
 }

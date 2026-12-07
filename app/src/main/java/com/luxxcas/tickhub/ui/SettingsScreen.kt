@@ -394,12 +394,15 @@ fun SettingsScreen(vm: SettingsViewModel, bottomPadding: Dp = Dp.Unspecified, on
                     }
                 }
             }
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(40.dp))
 
             Button(
                 onClick = { Haptics.tick(context); confirmLogout = true },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(t("退出登录"), color = scheme.primary) }
+            // Extra breathing room below the destructive button: the outer
+            // bottom inset only covers the nav bar, not visual comfort.
+            Spacer(Modifier.height(32.dp))
         }
         }
         }
