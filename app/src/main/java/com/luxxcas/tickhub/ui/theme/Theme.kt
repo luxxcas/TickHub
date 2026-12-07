@@ -76,7 +76,7 @@ private const val TYPE_SCALE = 0.92f
 
 private fun TextStyle.tickHubStyle(): TextStyle = copy(
     fontSize = fontSize * TYPE_SCALE,
-    lineHeight = if (lineHeight.isSpecified) lineHeight * TYPE_SCALE else lineHeight,
+    lineHeight = if (lineHeight != androidx.compose.ui.unit.TextUnit.Unspecified) lineHeight * TYPE_SCALE else lineHeight,
     fontFeatureSettings = "tnum",
 )
 

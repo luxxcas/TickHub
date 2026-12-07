@@ -26,7 +26,6 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import com.luxxcas.tickhub.ui.theme.CompactAppTextStyles
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -103,7 +102,6 @@ fun RuleEditScreen(
     @Composable
     fun repoLabel(id: Long) = (repoNames[id] ?: "${t("仓库 ")}$id").split("/").lastOrNull() ?: "${t("仓库 ")}$id"
 
-    MiuixTheme(colors = MiuixTheme.colorScheme, textStyles = CompactAppTextStyles) {
     // Fixed left-aligned title: a plain Text above the scroll area, so it
     // stays put while content scrolls (SmallTopAppBar centers its title).
     Box(modifier = Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background)) {
@@ -393,7 +391,6 @@ fun RuleEditScreen(
             if (dateTarget == "once") onceDate = v else startDate = v
             showDate = false
         }, { showDate = false })
-    }
     }
 }
 
