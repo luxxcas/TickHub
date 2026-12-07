@@ -220,7 +220,7 @@ fun RulesScreen(vm: RuleViewModel, bottomPadding: Dp = Dp.Unspecified) {
                 item(key = "header_${groupRules.first().id}") {
                     Text(
                         groupNameOf(groupRules.first()),
-                        style = MiuixTheme.textStyles.footnote2,
+                        style = MiuixTheme.textStyles.subtitle,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
                     )
@@ -265,7 +265,7 @@ private fun RuleCardContent(rule: Rule, onToggle: (Boolean) -> Unit, onEdit: () 
     val context = androidx.compose.ui.platform.LocalContext.current
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
         val names = rule.workflowNames.ifEmpty { listOf(rule.workflowName.ifBlank { t("工作流 #") + "${rule.workflowId}" }) }
-        Text(names.joinToString(t("、")), style = MiuixTheme.textStyles.subtitle)
+        Text(names.joinToString(t("、")), style = MiuixTheme.textStyles.headline1)
         Spacer(Modifier.height(6.dp))
         val timeText = rule.timeSlots.ifEmpty { listOf(String.format("%02d:%02d", rule.hour, rule.minute)) }.joinToString(t("、"))
         val cycleText = when (rule.type) {

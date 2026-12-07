@@ -282,7 +282,7 @@ private fun RepoCardContent(
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(repoName, style = MiuixTheme.textStyles.subtitle)
+                Text(repoName, style = MiuixTheme.textStyles.headline1)
                 Text(
                     "${if (private) t("私有") else t("公开")} · ${selectedIds.size}/${workflows.size}" + t(" 工作流"),
                     style = MiuixTheme.textStyles.footnote2,

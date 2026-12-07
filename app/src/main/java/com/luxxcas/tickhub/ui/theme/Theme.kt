@@ -66,42 +66,43 @@ private val DarkColors = darkColorScheme(
 private fun TextStyle.withTabularNumbers(): TextStyle = copy(fontFeatureSettings = "tnum")
 
 /**
- * Keep Miuix's official type scale untouched — its hierarchy (title2 24sp,
- * headline1 17sp, body1 16sp, body2 14sp, footnote1 13sp, footnote2 11sp,
- * subtitle 14sp bold) is internally consistent. Only add tabular numbers for
- * aligned times/counts. Screens must pick the semantically correct style
- * (e.g. SmallTitle for sections) instead of resizing styles ad hoc.
+ * Uniform scale for the whole app. Miuix's type hierarchy is defined by the
+ * RATIOS between its roles (title2 > headline1 > body1 > body2 > footnote...);
+ * shrinking the entire scale by one factor keeps those ratios and the visual
+ * hierarchy intact. This is deliberately global — never resize a single role
+ * ad hoc, which breaks the hierarchy and makes screens look inconsistent.
+ */
+private const val TYPE_SCALE = 0.92f
+
+private fun TextStyle.tickHubStyle(): TextStyle = copy(
+    fontSize = fontSize * TYPE_SCALE,
+    lineHeight = if (lineHeight.isSpecified) lineHeight * TYPE_SCALE else lineHeight,
+    fontFeatureSettings = "tnum",
+)
+
+/**
+ * Miuix's official roles, uniformly scaled. Screens must pick the semantic
+ * role (headline1 for item titles, body2 for descriptions, subtitle for
+ * section headers, footnote for metadata) — never pick a style by its size.
  */
 private val AppTextStyles = defaultTextStyles().let { s ->
     s.copy(
-        main = s.main.withTabularNumbers(),
-        paragraph = s.paragraph.withTabularNumbers(),
-        body1 = s.body1.withTabularNumbers(),
-        body2 = s.body2.withTabularNumbers(),
-        button = s.button.withTabularNumbers(),
-        footnote1 = s.footnote1.withTabularNumbers(),
-        footnote2 = s.footnote2.withTabularNumbers(),
-        headline1 = s.headline1.withTabularNumbers(),
-        headline2 = s.headline2.withTabularNumbers(),
-        subtitle = s.subtitle.withTabularNumbers(),
-        title1 = s.title1.withTabularNumbers(),
-        title2 = s.title2.withTabularNumbers(),
-        title3 = s.title3.withTabularNumbers(),
-        title4 = s.title4.withTabularNumbers(),
+        main = s.main.tickHubStyle(),
+        paragraph = s.paragraph.tickHubStyle(),
+        body1 = s.body1.tickHubStyle(),
+        body2 = s.body2.tickHubStyle(),
+        button = s.button.tickHubStyle(),
+        footnote1 = s.footnote1.tickHubStyle(),
+        footnote2 = s.footnote2.tickHubStyle(),
+        headline1 = s.headline1.tickHubStyle(),
+        headline2 = s.headline2.tickHubStyle(),
+        subtitle = s.subtitle.tickHubStyle(),
+        title1 = s.title1.tickHubStyle(),
+        title2 = s.title2.tickHubStyle(),
+        title3 = s.title3.tickHubStyle(),
+        title4 = s.title4.tickHubStyle(),
     )
 }
-
-/**
- * Settings and rule-editor are dense preference screens. Their rows use
- * miuix BasicComponent, which hardcodes `headline1` (17sp) for row titles;
- * the rest of the app uses `subtitle` (14sp bold) for the same role. Mapping
- * headline1 -> subtitle here keeps those two screens visually consistent
- * with the compact, information-dense style used everywhere else, without
- * changing the global theme.
- */
-internal val CompactAppTextStyles = AppTextStyles.copy(
-    headline1 = AppTextStyles.subtitle,
-)
 
 @Composable
 fun TickHubTheme(

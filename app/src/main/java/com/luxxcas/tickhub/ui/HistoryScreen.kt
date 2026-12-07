@@ -164,7 +164,7 @@ private fun LogCardContent(log: TriggerLog) {
             val names = log.workflowNames.ifEmpty { listOfNotNull(log.workflowName.takeIf { it.isNotBlank() }) }
             Text(
                 if (names.isEmpty()) t("工作流") else names.joinToString(t("、")),
-                style = MiuixTheme.textStyles.subtitle,
+                style = MiuixTheme.textStyles.headline1,
                 modifier = Modifier.weight(1f)
             )
             Text(label, color = color, style = MiuixTheme.textStyles.subtitle)
