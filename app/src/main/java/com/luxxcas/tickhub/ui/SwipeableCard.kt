@@ -3,6 +3,8 @@ package com.luxxcas.tickhub.ui
  * Glass card with Miuix-aligned interactions: left-swipe delete, top-bar-driven selection mode and explicit drag handle.
  */
 
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.basic.Card
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import com.luxxcas.tickhub.util.t
@@ -78,10 +80,12 @@ fun SwipeableCard(
 
     Box(modifier = modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         if (!dragging) {
+            // In selection mode the checkbox takes the right edge; the card
+            // keeps its size and is only shortened on the right (no scaling).
             if (selectionMode && onSelect != null) {
                 Box(
                     modifier = Modifier
-                        .align(Alignment.CenterStart)
+                        .align(Alignment.CenterEnd)
                         .width(selectWidth),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -90,34 +94,35 @@ fun SwipeableCard(
                         onCheckedChange = onSelect,
                     )
                 }
-            }
-            Box(
-                modifier = Modifier.align(Alignment.CenterEnd).width(deleteWidth),
-                contentAlignment = Alignment.Center,
-            ) {
+            } else {
                 Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clickable(enabled = !selectionMode) {
-                            com.luxxcas.tickhub.util.Haptics.tick(ctx)
-                            onDelete()
-                        },
+                    modifier = Modifier.align(Alignment.CenterEnd).width(deleteWidth),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
-                        contentDescription = t("删除"),
-                        modifier = Modifier.size(28.dp),
-                        tint = MiuixTheme.colorScheme.error,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clickable {
+                                com.luxxcas.tickhub.util.Haptics.tick(ctx)
+                                onDelete()
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.Delete.toImageVector(SymbolWeights.Light),
+                            contentDescription = t("删除"),
+                            modifier = Modifier.size(28.dp),
+                            tint = MiuixTheme.colorScheme.error,
+                        )
+                    }
                 }
             }
         }
 
-        GlassCardSurface(
+        Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = if (selectionMode && onSelect != null) selectWidth else 0.dp)
+                .padding(end = if (selectionMode && onSelect != null) selectWidth else 0.dp)
                 .offset { IntOffset(offsetX.value.roundToInt(), 0) }
                 .graphicsLayer { alpha = if (dragging) 0.97f else 1f }
                 .pointerInput(selectionMode) {

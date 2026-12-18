@@ -1,22 +1,23 @@
 # TickHub UI 重构交接说明
 
-> 当前状态：`1.2.0-beta9 / versionCode 1020009`，已用与线上一致的正式签名构建并安装在真机验证。未发布正式版。
+> 当前状态：`1.2.0-beta10 / versionCode 1020010`，已用与线上一致的正式签名构建并安装在真机验证。未发布正式版。
 
-## 0. 信息架构（beta9 重构）
+## 0. 信息架构（beta10 重构）
 
-一级导航从「仓库 / 规则 / 历史 / 设置」改为 **概览 / 任务 / 记录 / 设置**：
+一级导航为 **概览 / 任务 / 记录 / 设置**：
 
-- **概览**是默认首页：下一次触发、启用中任务数、今日执行、已纳管工作流、最近执行，均是可点击入口。日常打开 App 第一眼看到的就是调度状态，而不是配置项。
-- **仓库与工作流**从一级标签降级为设置子页（`Route.Repos`），由概览快捷入口和设置「调度来源」进入——仓库扫描是一次性设置，不是每日目的地。
-- 顶栏操作统一用 `GlassIconButton`（`GlassBarAction` 包装），玻璃顶栏与操作按钮共享材质与折射。
+- **概览**是默认首页，只有两个功能区：①仓库纳管入口（唯一可点击项，进入 `Route.Repos`）；②状态总览（下一次触发、启用中的任务、今日执行成功/总次数、已纳管工作流，全部只读、不提供跳转）。新建任务与查看历史只保留在各自页面。
+- **仓库与工作流**是一次性设置步骤，作为子页（`Route.Repos`），从概览入口进入。
+- 设置页只有「后台运行」与「其他设置」两个分区；语言用 `GlassDropdownPreference` 下拉浮窗；「给作者打Call」用 `bottomAction` 展示 NotiLab 风格文案。
 
-## 0.1 柔光玻璃视觉系统（`GlassBackdrop.kt`）
+## 0.1 Miuix 玻璃规范（beta10 修正）
 
-- 关键认知：Miuix 玻璃必须采样「有内容的不透明背景」才会折射出通透质感；纯色背景 + `shading=false` 只会得到半透明白板。
-- `AmbientGlassBackdrop` 在记录层用主题色（`primary / primaryContainer / tertiaryContainer`）绘制柔和径向光晕，深浅主题各一套强度常量（集中在 `AmbientGlow`）。
-- `GlassCardSurface` 用 `material = null` + `shading = true`：让模糊后的背景本身成为玻璃表面，光晕透过卡片可见；`GlassEdgeStrokes.forTheme` 提供受光描边，`GlassShadows.Float` 提供悬浮阴影。
-- 无 backdrop / 无 RuntimeShader 时回退到不透明 `surfaceContainer`。
-- 真机验证：浅色主题卡片呈淡蓝通透，深色主题呈深蓝玻璃光晕；顶栏、底栏、卡片、弹层观感一致。
+- **玻璃是 chrome 材质**：只用于顶栏、底栏、对话框、浮层、按钮。页面内容卡片用官方 `Card`（`surfaceContainer`），不再自造玻璃面板。
+- **背景不加大片色块**：记录层是不透明 `surface`，玻璃组件采样真实的页面内容而非人为绘制的光晕。
+- **backdrop 记录整页**：`layerBackdrop` 放在承载页面内容的全屏 Box 上，页面在自身 LazyColumn 内应用 `contentPadding`；玻璃栏在 Scaffold 中、位于记录区之外，不采样自身。滚动时顶栏 `progressiveBlur` 背景带渐显，底栏玻璃折射其后的卡片。
+- **渐进透明**：`GlassTopAppBar` 用 `expandable + progressiveBlur + scrollBehavior`，由各页 `nestedScroll` 驱动折叠与背景带。
+- **图标**：全部用 `MiuixIcons.Symbol.*` 的 `SymbolWeights.Light` 字重呈现线条风格。
+- **多选态**：勾选框在卡片右侧，卡片只缩短右侧、不缩放，标题单行省略；顶栏圆钮保留间距。
 
 ## 1. 项目是什么
 
@@ -37,7 +38,7 @@ TickHub 是一个 Android 13+ 的 GitHub Actions 定时调度器。核心功能�
 app/src/main/java/com/luxxcas/tickhub
 ├── MainActivity.kt             单 Activity 宿主：NavDisplay + 单一 Scaffold + 玻璃顶/底栏 + backdrop 兄弟层
 ├── ui/NavRoutes.kt             NavKey 路由定义
-├── ui/GlassBackdrop.kt         共享 LayerBackdrop 与 GlassCardSurface（玻璃卡片统一入口）
+├── ui/GlassBackdrop.kt         共享 LayerBackdrop 记录层（玻璃仅用于 chrome）
 ├── ui/{Repos,Rules,History,Settings}Screen.kt
 │                               每页一个 PageController：UI 状态 + 顶栏 actions + 内容 composable
 ├── ui/RuleEditScreen.kt        规则编辑子页（NavDisplay push）
@@ -53,7 +54,7 @@ app/src/main/java/com/luxxcas/tickhub
 
 1. **壳层只路由**：`MainScreen` 不持有各页面的 UI 状态；状态与动作在各自的 `PageController`。
 2. **backdrop 只记录不透明兄弟层**：玻璃顶栏、底栏、卡片、弹窗都在记录区之外，避免自采样。
-3. **玻璃统一入口**：内容卡片一律用 `GlassCardSurface`，不要自己写半透明背景冒充材质。
+3. **玻璃只用于 chrome**：顶栏/底栏/弹层/按钮用官方玻璃组件；内容卡片用官方 `Card`。
 4. **Miuix 官方资源**：图标必须用 `MiuixIcons.Symbol.*`；排版用 `MiuixTheme.textStyles`；颜色用 `MiuixTheme.colorScheme`。
 5. **业务与 UI 分离**：调度、持久化、网络层不依赖 Compose UI。
 
@@ -78,7 +79,7 @@ app/src/main/java/com/luxxcas/tickhub
 
 - 顶栏：`GlassTopAppBar`，`expandable = true`，`progressiveBlur = true`，共享 backdrop。
 - 底栏：`GlassNavigationBar`，`Modifier.padding(horizontal = 24.dp)`，rc06 自己处理底部 safe area。
-- 内容卡片：`GlassCardSurface`（`glassPanel + puredThinGlass + GlassEdgeStrokes + GlassShadows`）。
+- 内容卡片：官方 `Card`（`surfaceContainer`），不使用玻璃材质。
 - 行结构：`BasicComponent` / `ArrowPreference` / `SwitchPreference` / `CheckboxPreference`。
 - 分区标题：`SmallTitle`，`insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp)`，与 BasicComponent 行左边缘对齐。
 - 弹窗：`GlassDialog + GlassDialogButton`，由 `show` 驱动保留退场动画。
@@ -99,7 +100,7 @@ export JAVA_HOME="D:/VibeCoding/Vibe-WB/.local/jdk21/jdk-21.0.13.1+2"
 export ANDROID_HOME="C:/Users/Lucas.Lu/.workbuddy/tools/android-sdk"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
 cd projects/tickhub
-./gradlew :app:assembleRelease -PversionCode=1020009 -PversionName=1.2.0-beta9
+./gradlew :app:assembleRelease -PversionCode=1020010 -PversionName=1.2.0-beta10
 ```
 
 正式签名使用环境变量 `KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD / KEYSTORE_TYPE`，不要硬编码到仓库。
@@ -113,4 +114,4 @@ cd projects/tickhub
 - 二级页（规则编辑、调试日志）顶栏已接入 `GlassTopAppBar` + 自有 backdrop 采样层，与主页面一致；登录/规则编辑/日志各自持有 backdrop，避免采样主页面残留内容。
 - 「给作者打Call」入口在设置-关于，使用 `ArrowPreference` + `Gift` Symbol 图标，点开为 `GlassDialog` 展示 `R.drawable.author_reward_code` 赞赏码，中英双语。
 - `docs/TickHub-开发需求文档.md` 是产品需求源，UI 方案文档在工作区 `docs/` 下，未全部复制到本仓库；本文件是当前交接摘要。
-- 正式版尚未发布，当前只到 beta9。
+- 正式版尚未发布，当前只到 beta10。

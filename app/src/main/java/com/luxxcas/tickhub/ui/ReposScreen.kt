@@ -3,6 +3,8 @@ package com.luxxcas.tickhub.ui
  * Repository management screen and its PageController: scan, manage, select workflows and trigger runs.
  */
 
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.basic.Card
 import com.luxxcas.tickhub.util.t
 import com.luxxcas.tickhub.util.tFormat
 
@@ -113,7 +115,7 @@ fun ReposTopBarActions(
                 onClick = { state.multiSelect = true; state.selectedRepoIds = emptySet() },
                 description = t("多选"),
             ) {
-                Icon(imageVector = MiuixIcons.Symbol.MultiSelect.toImageVector(), contentDescription = null)
+                Icon(imageVector = MiuixIcons.Symbol.MultiSelect.toImageVector(SymbolWeights.Light), contentDescription = null)
             }
         }
         return
@@ -126,7 +128,7 @@ fun ReposTopBarActions(
         },
         description = t("全选"),
     ) {
-        Icon(imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(), contentDescription = null)
+        Icon(imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(SymbolWeights.Light), contentDescription = null)
     }
     GlassBarAction(
         onClick = {
@@ -136,13 +138,13 @@ fun ReposTopBarActions(
         },
         description = t("删除"),
     ) {
-        Icon(imageVector = MiuixIcons.Symbol.Delete.toImageVector(), contentDescription = null)
+        Icon(imageVector = MiuixIcons.Symbol.Delete.toImageVector(SymbolWeights.Light), contentDescription = null)
     }
     GlassBarAction(
         onClick = { state.multiSelect = false; state.selectedRepoIds = emptySet() },
         description = t("取消"),
     ) {
-        Icon(imageVector = MiuixIcons.Symbol.Close1.toImageVector(), contentDescription = null)
+        Icon(imageVector = MiuixIcons.Symbol.Close1.toImageVector(SymbolWeights.Light), contentDescription = null)
     }
 }
 

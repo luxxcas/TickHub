@@ -3,6 +3,8 @@ package com.luxxcas.tickhub.ui
  * Rule list screen and PageController: grouping, enable/disable, reorder, multi-select, edit and manual trigger.
  */
 
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.basic.Card
 import com.luxxcas.tickhub.util.t
 
 import androidx.compose.foundation.layout.Arrangement
@@ -124,7 +126,7 @@ fun RulesTopBarActions(
             },
             description = t("全选"),
         ) {
-            Icon(imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(), contentDescription = null)
+            Icon(imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(SymbolWeights.Light), contentDescription = null)
         }
         GlassBarAction(
             onClick = {
@@ -134,13 +136,13 @@ fun RulesTopBarActions(
             },
             description = t("删除"),
         ) {
-            Icon(imageVector = MiuixIcons.Symbol.Delete.toImageVector(), contentDescription = null)
+            Icon(imageVector = MiuixIcons.Symbol.Delete.toImageVector(SymbolWeights.Light), contentDescription = null)
         }
         GlassBarAction(
             onClick = { state.multiSelect = false; state.selectedIds = emptySet() },
             description = t("取消"),
         ) {
-            Icon(imageVector = MiuixIcons.Symbol.Close1.toImageVector(), contentDescription = null)
+            Icon(imageVector = MiuixIcons.Symbol.Close1.toImageVector(SymbolWeights.Light), contentDescription = null)
         }
     } else {
         if (rules.isNotEmpty()) {
@@ -148,12 +150,12 @@ fun RulesTopBarActions(
                 onClick = { state.multiSelect = true; state.selectedIds = emptySet() },
                 description = t("多选"),
             ) {
-                Icon(imageVector = MiuixIcons.Symbol.MultiSelect.toImageVector(), contentDescription = null)
+                Icon(imageVector = MiuixIcons.Symbol.MultiSelect.toImageVector(SymbolWeights.Light), contentDescription = null)
             }
         }
         if (canCreateRule) {
             GlassBarAction(onClick = onCreateRule, description = t("新建规则")) {
-                Icon(imageVector = MiuixIcons.Symbol.Add.toImageVector(), contentDescription = null)
+                Icon(imageVector = MiuixIcons.Symbol.Add.toImageVector(SymbolWeights.Light), contentDescription = null)
             }
         }
     }
@@ -364,7 +366,7 @@ private fun RuleCardContent(
         Text(
             names.joinToString(t("、")),
             style = MiuixTheme.textStyles.headline1,
-            maxLines = 2,
+            maxLines = if (selectionMode) 1 else 2,
             overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(6.dp))

@@ -3,6 +3,7 @@ package com.luxxcas.tickhub.ui
  * Rule editor: grouped workflow/time/cycle/drift preferences with validation and navigation back.
  */
 
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import android.widget.Toast
 import com.luxxcas.tickhub.util.t
 import com.luxxcas.tickhub.util.tFormat
@@ -125,7 +126,7 @@ fun RuleEditScreen(
                     if (onBack != null) {
                         GlassIconButton(onClick = onBack) {
                             Icon(
-                                imageVector = MiuixIcons.Symbol.Back.toImageVector(),
+                                imageVector = MiuixIcons.Symbol.Back.toImageVector(SymbolWeights.Light),
                                 contentDescription = com.luxxcas.tickhub.util.L10n.tNow("返回"),
                             )
                         }
@@ -135,18 +136,23 @@ fun RuleEditScreen(
         },
     ) { editPadding ->
         val backdrop = editBackdrop
-        Box(Modifier.fillMaxSize().padding(editPadding)) {
-        AmbientGlassBackdrop(backdrop)
+        Box(
+            Modifier
+                .fillMaxSize()
+                .layerBackdrop(backdrop)
+                .background(MiuixTheme.colorScheme.surface),
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
+                .padding(editPadding)
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 24.dp),
         ) {
         // ① Workflow selection — collapsible repo rows with the ^v affordance.
         SmallTitle(text = t("① 选择仓库 / 工作流"), insideMargin = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp))
-        GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
+        Card(modifier = Modifier.fillMaxWidth()) {
             if (grouped.isEmpty()) {
                 Text(
                     t("还没有纳管的工作流，请先在「仓库」页勾选"),
@@ -196,7 +202,7 @@ fun RuleEditScreen(
 
         // ② Trigger times — each slot is a row with a value and a right arrow.
         SmallTitle(text = t("② 触发时间"), insideMargin = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp))
-        GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
+        Card(modifier = Modifier.fillMaxWidth()) {
             timeSlots.forEachIndexed { idx, slot ->
                 // BasicComponent keeps the Miuix look; combinedClickable adds
                 // long-press-to-delete, which miuix components don't expose.
@@ -217,7 +223,7 @@ fun RuleEditScreen(
                     ),
                     endActions = {
                         Icon(
-                            imageVector = MiuixIcons.Symbol.Next.toImageVector(),
+                            imageVector = MiuixIcons.Symbol.Next.toImageVector(SymbolWeights.Light),
                             contentDescription = null,
                             modifier = Modifier.size(width = 10.dp, height = 16.dp),
                             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -242,7 +248,7 @@ fun RuleEditScreen(
 
         // ③ Repeat pattern — dropdown value rows with the ^v affordance.
         SmallTitle(text = t("③ 重复周期"), insideMargin = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp))
-        GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
+        Card(modifier = Modifier.fillMaxWidth()) {
             val repeatTypes = RuleType.entries.filter { it != RuleType.WEEKDAYS }
             val repeatLabels = repeatTypes.map { t(RULE_TYPE_LABELS[it] ?: it.name) }
             WindowDropdownPreference(
@@ -306,7 +312,7 @@ fun RuleEditScreen(
 
         // ④ Random drift — dropdown value row with the ^v affordance.
         SmallTitle(text = t("④ 随机漂移"), insideMargin = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp))
-        GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
+        Card(modifier = Modifier.fillMaxWidth()) {
             val driftOptions = listOf(0, 10, 30, 60)
             val driftLabels = driftOptions.map { if (it == 0) t("不漂移") else "$it" + t("分") }
             WindowDropdownPreference(

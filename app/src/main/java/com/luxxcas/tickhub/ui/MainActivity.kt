@@ -220,15 +220,10 @@ private fun MainScreen(
     val rulesScrollBehavior = rememberCollapsingTopBar()
     val historyScrollBehavior = rememberCollapsingTopBar()
     val settingsScrollBehavior = rememberCollapsingTopBar()
-    val noPagePadding = PaddingValues(0.dp)
-
     // Shell only routes. Each page controller owns its UI state, top-bar
     // actions and content — no god-shell state, no scattered top-bar helpers.
     val homePage = rememberHomePageController(ruleVm, historyVm, repoVm).also {
-        it.onCreateRule = onCreateRule
         it.onOpenRepos = onOpenRepos
-        it.onOpenRules = { currentPage = 1 }
-        it.onOpenHistory = { currentPage = 2 }
     }
     val rulesPage = rememberRulesPageController(ruleVm, repoVm).also { it.onCreateRule = onCreateRule }
     val historyPage = rememberHistoryPageController(historyVm)
@@ -240,18 +235,22 @@ private fun MainScreen(
     // Dashboard-first IA: the daily job of a scheduler is "what runs next",
     // not repo config. Repo setup moved to a sub-page reached from home/settings.
     val labels = listOf(t("概览"), t("任务"), t("记录"), t("设置"))
+    // Line-style symbols at a light weight — the outline aesthetic Miuix uses.
+    val lineWeight = top.yukonga.miuix.kmp.symbol.SymbolWeights.Light
     val icons = listOf(
-        MiuixIcons.Symbol.HomeScreen.toImageVector(),
-        MiuixIcons.Symbol.Tasks.toImageVector(),
-        MiuixIcons.Symbol.Recent.toImageVector(),
-        MiuixIcons.Symbol.Settings.toImageVector(),
+        MiuixIcons.Symbol.HomeScreen.toImageVector(lineWeight),
+        MiuixIcons.Symbol.Tasks.toImageVector(lineWeight),
+        MiuixIcons.Symbol.Recent.toImageVector(lineWeight),
+        MiuixIcons.Symbol.Settings.toImageVector(lineWeight),
     )
     val navItems = labels.mapIndexed { index, label ->
         GlassNavigationItem(icon = icons[index], label = label, contentDescription = label)
     }
 
     Scaffold(
-        containerColor = MiuixTheme.colorScheme.background,
+        // Match the recorded backdrop's surface so the bars and content area
+        // share one continuous canvas — no visible seam at the insets.
+        containerColor = MiuixTheme.colorScheme.surface,
         topBar = {
             when (currentPage) {
                 0 -> CollapsingTopBar(
@@ -297,18 +296,21 @@ private fun MainScreen(
             )
         },
     ) { contentPadding ->
-        // The backdrop records the opaque ambient glow layer. Glass bars and
-        // cards are drawn in sibling layers, so they never sample themselves.
-        Box(Modifier.fillMaxSize()) {
-            AmbientGlassBackdrop(backdrop)
-            Box(Modifier.fillMaxSize().padding(contentPadding)) {
-                when (currentPage) {
-                0 -> homePage.Content(homeScrollBehavior, noPagePadding)
-                1 -> rulesPage.Content(rulesScrollBehavior, noPagePadding, onEditRule)
-                2 -> historyPage.Content(historyScrollBehavior, noPagePadding)
-                3 -> settingsPage.Content(settingsScrollBehavior, noPagePadding)
+        // Record the FULL canvas (including the area behind the floating bars)
+        // so glass bars refract real content. Pages receive the insets as their
+        // own content padding; bars live in the Scaffold, outside this layer.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .layerBackdrop(backdrop)
+                .background(MiuixTheme.colorScheme.surface),
+        ) {
+            when (currentPage) {
+                0 -> homePage.Content(homeScrollBehavior, contentPadding)
+                1 -> rulesPage.Content(rulesScrollBehavior, contentPadding, onEditRule)
+                2 -> historyPage.Content(historyScrollBehavior, contentPadding)
+                3 -> settingsPage.Content(settingsScrollBehavior, contentPadding)
             }
-        }
         }
     }
 }
@@ -324,7 +326,7 @@ private fun ReposHost(vm: RepoViewModel, onBack: () -> Unit) {
     val fallbackBackdrop = rememberAppGlassBackdrop()
     val backdrop = LocalGlassBackdrop.current ?: fallbackBackdrop
     top.yukonga.miuix.kmp.basic.Scaffold(
-        containerColor = MiuixTheme.colorScheme.background,
+        containerColor = MiuixTheme.colorScheme.surface,
         topBar = {
             CollapsingTopBar(
                 title = t("仓库与工作流"),
@@ -333,9 +335,13 @@ private fun ReposHost(vm: RepoViewModel, onBack: () -> Unit) {
             )
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            AmbientGlassBackdrop(backdrop)
-            controller.Content(scrollBehavior, PaddingValues(0.dp))
+        Box(
+            Modifier
+                .fillMaxSize()
+                .layerBackdrop(backdrop)
+                .background(MiuixTheme.colorScheme.surface),
+        ) {
+            controller.Content(scrollBehavior, padding)
         }
     }
 }

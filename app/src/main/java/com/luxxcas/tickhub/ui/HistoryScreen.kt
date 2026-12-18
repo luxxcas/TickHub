@@ -3,6 +3,8 @@ package com.luxxcas.tickhub.ui
  * Trigger history list. Displays statuses, timings and errors; owns multi-selection UI state through HistoryPageController.
  */
 
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.basic.Card
 import com.luxxcas.tickhub.util.t
 import com.luxxcas.tickhub.util.tFormat
 
@@ -109,7 +111,7 @@ fun HistoryTopBarActions(
                 onClick = { state.multiSelect = true; state.selectedIds = emptySet() },
                 description = t("多选"),
             ) {
-                Icon(imageVector = MiuixIcons.Symbol.MultiSelect.toImageVector(), contentDescription = null)
+                Icon(imageVector = MiuixIcons.Symbol.MultiSelect.toImageVector(SymbolWeights.Light), contentDescription = null)
             }
         }
         return
@@ -118,19 +120,19 @@ fun HistoryTopBarActions(
         onClick = { state.selectedIds = if (selectedLogIds.size == logs.size) emptySet() else logs.map { it.id }.toSet() },
         description = t("全选"),
     ) {
-        Icon(imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(), contentDescription = null)
+        Icon(imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(SymbolWeights.Light), contentDescription = null)
     }
     GlassBarAction(
         onClick = { onDeleteLogs(selectedLogIds); state.selectedIds = emptySet(); state.multiSelect = false },
         description = t("删除"),
     ) {
-        Icon(imageVector = MiuixIcons.Symbol.Delete.toImageVector(), contentDescription = null)
+        Icon(imageVector = MiuixIcons.Symbol.Delete.toImageVector(SymbolWeights.Light), contentDescription = null)
     }
     GlassBarAction(
         onClick = { state.multiSelect = false; state.selectedIds = emptySet() },
         description = t("取消"),
     ) {
-        Icon(imageVector = MiuixIcons.Symbol.Close1.toImageVector(), contentDescription = null)
+        Icon(imageVector = MiuixIcons.Symbol.Close1.toImageVector(SymbolWeights.Light), contentDescription = null)
     }
 }
 

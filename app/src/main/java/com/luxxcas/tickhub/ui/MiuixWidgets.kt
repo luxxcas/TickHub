@@ -212,9 +212,13 @@ fun GlassBarAction(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
+    // Small horizontal gap so adjacent round actions (select-all / delete /
+    // close) never touch each other in the top bar.
     GlassIconButton(
         onClick = { Haptics.tick(context); onClick() },
-        modifier = modifier.semantics { contentDescription = description },
+        modifier = modifier
+            .padding(horizontal = 3.dp)
+            .semantics { contentDescription = description },
         content = content,
     )
 }

@@ -21,6 +21,9 @@ fun CollapsingTopBar(
     modifier: Modifier = Modifier,
     actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
 ) {
+    // The overload without isContentScrolled derives overlap from scrollBehavior,
+    // which each page feeds via nestedScroll. progressiveBlur paints the band
+    // that fades in over scrolling content — the HyperOS transparency effect.
     GlassTopAppBar(
         title = title,
         modifier = modifier,

@@ -297,5 +297,11 @@ object L10n {
         "最近执行" to "Recent runs",
         "仓库与工作流" to "Repos & workflows",
         "调度来源" to "Schedule source",
+        "状态" to "Status",
+        "其他设置" to "Other settings",
+        "暂无" to "None",
+        "成功 " to "Success ",
+        " / 共 " to " / total ",
+        " 次" to " runs",
     )
 }

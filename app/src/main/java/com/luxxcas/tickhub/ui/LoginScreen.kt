@@ -58,7 +58,7 @@ fun LoginScreen(state: LoginUiState, vm: AuthViewModel, configured: Boolean) {
     val fallbackBackdrop = rememberAppGlassBackdrop()
     val backdrop = LocalGlassBackdrop.current ?: fallbackBackdrop
     Box(Modifier.fillMaxSize()) {
-    AmbientGlassBackdrop(backdrop)
+    PageBackdrop(backdrop)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -122,7 +122,7 @@ fun LoginScreen(state: LoginUiState, vm: AuthViewModel, configured: Boolean) {
             }
         } else if (state.userCode != null) {
             val code = state.userCode!!
-            GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
+            Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(t("在浏览器输入此设备码"), style = MiuixTheme.textStyles.headline1)
                     Spacer(Modifier.height(12.dp))

@@ -7,6 +7,7 @@ package com.luxxcas.tickhub.ui
  * Settings screen and PageController: permissions, language/theme, holidays, feedback, debug log and logout.
  */
 
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import com.luxxcas.tickhub.util.t
 
 import android.content.Context
@@ -70,6 +71,11 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.style.TextDecoration
 
 class SettingsScreenState {
     var resumeTick by mutableIntStateOf(0)
@@ -122,7 +128,7 @@ fun SettingsTopBarActions(vm: SettingsViewModel) {
     val themeLabel = t("切换主题")
     GlassIconButton(onClick = { Haptics.tick(context); vm.cycleTheme() }) {
         Icon(
-            imageVector = MiuixIcons.Symbol.Theme.toImageVector(),
+            imageVector = MiuixIcons.Symbol.Theme.toImageVector(SymbolWeights.Light),
             contentDescription = themeLabel,
         )
     }
@@ -228,11 +234,7 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(8.dp))
-            Text(
-                text = t("扫码赞赏，请按需打赏"),
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
+            RewardHint()
         }
     }
 
@@ -249,34 +251,11 @@ fun SettingsScreen(
     ) {
         item {
         Column {
-            // Setup lives behind a sub-page: workflow selection is a one-time
-            // step, not a daily tab. It opens from here and from the dashboard.
-            SmallTitle(
-                text = t("调度来源"),
-                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            )
-            GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
-                ArrowPreference(
-                    title = t("仓库与工作流"),
-                    summary = t("扫描仓库，选择要纳管的 Actions 工作流"),
-                    startAction = {
-                        Icon(
-                            imageVector = MiuixIcons.Symbol.Folder.toImageVector(),
-                            contentDescription = null,
-                            modifier = Modifier.size(22.dp),
-                            tint = scheme.primary,
-                        )
-                    },
-                    onClick = { Haptics.tick(context); onOpenRepos?.invoke() },
-                )
-            }
-            Spacer(Modifier.height(16.dp))
-
             SmallTitle(
                 text = t("后台运行"),
                 insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             )
-            GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
+            Card(modifier = Modifier.fillMaxWidth()) {
                 ArrowPreference(
                     title = t("电池无限制"),
                     summary = if (batteryOptimized) t("⚠ 电池优化开启，定时可能延迟").removePrefix("⚠ ") else t("✓ 已加入电池白名单").removePrefix("✓ "),
@@ -305,12 +284,14 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(16.dp))
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !notificationGranted) {
-                SmallTitle(
-                text = t("通知权限"),
+            // Everything else lives under one section, per the consolidated layout.
+            SmallTitle(
+                text = t("其他设置"),
                 insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             )
-                GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !notificationGranted) {
+                Card(modifier = Modifier.fillMaxWidth()) {
                     ArrowPreference(
                         title = t("去开启通知权限"),
                         summary = t("未允许通知，执行结果与授权过期提醒不显示"),
@@ -321,7 +302,7 @@ fun SettingsScreen(
                 Spacer(Modifier.height(16.dp))
             }
 
-            GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
+            Card(modifier = Modifier.fillMaxWidth()) {
                 SwitchPreference(
                     checked = showExec,
                     onCheckedChange = { vm.setShowExecutionStatus(it) },
@@ -347,7 +328,7 @@ fun SettingsScreen(
             Spacer(Modifier.height(16.dp))
 
             // China-only statutory holiday calendar — directly above debug log.
-            GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
+            Card(modifier = Modifier.fillMaxWidth()) {
                 SwitchPreference(
                     checked = holidayEnabled,
                     onCheckedChange = { vm.setHolidayEnabled(it) },
@@ -361,7 +342,7 @@ fun SettingsScreen(
             // Text area opens the log page; the switch stays independent.
             val openLogsLabel = t("打开调试日志")
             val debugLogSwitchLabel = t("调试日志开关")
-            GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
+            Card(modifier = Modifier.fillMaxWidth()) {
                 BasicComponent(
                     title = t("调试日志"),
                     summary = t("点此查看/导出日志，分享前请检查隐私信息"),
@@ -379,7 +360,7 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(16.dp))
 
-            GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
+            Card(modifier = Modifier.fillMaxWidth()) {
                 BasicComponent(
                     title = t("网络恢复机制"),
                     summary = t("到点唤醒手机，断网最多等 3 分钟，联网后触发"),
@@ -388,29 +369,20 @@ fun SettingsScreen(
             Spacer(Modifier.height(16.dp))
 
             val curLang by L10n.lang.collectAsState()
-            SmallTitle(
-                text = t("语言"),
-                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            )
-            GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
-                ArrowPreference(
-                    title = "中文",
-                    enabled = curLang != L10n.Lang.ZH,
-                    onClick = { vm.setLanguage(L10n.Lang.ZH); Haptics.tick(context) },
-                )
-                ArrowPreference(
-                    title = "English",
-                    enabled = curLang != L10n.Lang.EN,
-                    onClick = { vm.setLanguage(L10n.Lang.EN); Haptics.tick(context) },
+            Card(modifier = Modifier.fillMaxWidth()) {
+                GlassDropdownPreference(
+                    title = t("语言"),
+                    items = listOf("中文", "English"),
+                    selectedIndex = if (curLang == L10n.Lang.EN) 1 else 0,
+                    onSelectedIndexChange = {
+                        vm.setLanguage(if (it == 1) L10n.Lang.EN else L10n.Lang.ZH)
+                    },
+                    backdrop = LocalGlassBackdrop.current,
                 )
             }
             Spacer(Modifier.height(16.dp))
 
-            SmallTitle(
-                text = t("关于"),
-                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            )
-            GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
+            Card(modifier = Modifier.fillMaxWidth()) {
                 BasicComponent(
                     title = t("当前版本"),
                     summary = com.luxxcas.tickhub.BuildConfig.VERSION_NAME,
@@ -426,15 +398,7 @@ fun SettingsScreen(
                 )
                 ArrowPreference(
                     title = t("给作者打Call"),
-                    summary = t("扫码赞赏，请按需打赏"),
-                    startAction = {
-                        Icon(
-                            imageVector = MiuixIcons.Symbol.Gift.toImageVector(),
-                            contentDescription = null,
-                            modifier = Modifier.size(22.dp),
-                            tint = scheme.primary,
-                        )
-                    },
+                    bottomAction = { RewardHint() },
                     holdDownState = state.showReward,
                     onClick = { Haptics.tick(context); state.showReward = true },
                 )
@@ -512,4 +476,18 @@ private fun openNotificationSettings(context: Context) {
         }
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }.onFailure { openAppDetails(context) }
+}
+
+/** NotiLab-style author hint: the playful struck-through "Coffee" line. */
+@Composable
+private fun RewardHint() {
+    Text(
+        text = buildAnnotatedString {
+            append("Buy Me a ")
+            withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) { append("Coffee") }
+            append(" Mixue")
+        },
+        style = MiuixTheme.textStyles.footnote1,
+        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+    )
 }
