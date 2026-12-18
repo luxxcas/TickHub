@@ -8,13 +8,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -38,7 +35,6 @@ import com.luxxcas.tickhub.R
 import com.luxxcas.tickhub.data.Rule
 import com.luxxcas.tickhub.util.t
 import com.luxxcas.tickhub.ui.theme.TickHubTheme
-import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
@@ -71,7 +67,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TickHubApp() {
     // Domain ViewModels share one AppGraph, so state/instances stay consistent.
@@ -182,8 +177,7 @@ private fun TickHubApp() {
     }
 }
 
-/** Pager host: one Scaffold, glass bars, one backdrop, horizontal page swipes. */
-@OptIn(ExperimentalFoundationApi::class)
+/** Main shell: one Scaffold, glass bars, one backdrop. Tabs via nav clicks. */
 @Composable
 private fun MainScreen(
     repoVm: RepoViewModel,
@@ -196,8 +190,9 @@ private fun MainScreen(
     onOpenLogs: () -> Unit,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { 4 })
-    val scope = rememberCoroutineScope()
+    // Tabs are switched by navigation clicks, not horizontal swipes: the
+    // Repos/Rules cards own horizontal drag gestures for swipe-to-delete.
+    var currentPage by rememberSaveable { mutableIntStateOf(0) }
     val labels = listOf(t("仓库"), t("规则"), t("历史"), t("设置"))
     val icons = listOf(
         R.drawable.ic_folder_outlined,
@@ -218,9 +213,9 @@ private fun MainScreen(
         bottomBar = {
             GlassNavigationBar(
                 items = navItems,
-                selectedIndex = pagerState.currentPage,
+                selectedIndex = currentPage,
                 onSelect = { index ->
-                    scope.launch { pagerState.animateScrollToPage(index) }
+                    currentPage = index
                     com.luxxcas.tickhub.util.Haptics.tick(context)
                 },
                 backdrop = backdrop,
@@ -234,13 +229,11 @@ private fun MainScreen(
                 .layerBackdrop(backdrop)
                 .background(MiuixTheme.colorScheme.surface)
         ) {
-            HorizontalPager(state = pagerState) { page ->
-                when (page) {
-                    0 -> ReposScreen(repoVm, bottomPadding)
-                    1 -> RulesScreen(ruleVm, bottomPadding, onCreateRule, onEditRule)
-                    2 -> HistoryScreen(historyVm, bottomPadding)
-                    3 -> SettingsScreen(settingsVm, bottomPadding, onOpenLogs = onOpenLogs)
-                }
+            when (currentPage) {
+                0 -> ReposScreen(repoVm, bottomPadding)
+                1 -> RulesScreen(ruleVm, bottomPadding, onCreateRule, onEditRule)
+                2 -> HistoryScreen(historyVm, bottomPadding)
+                3 -> SettingsScreen(settingsVm, bottomPadding, onOpenLogs = onOpenLogs)
             }
         }
     }
