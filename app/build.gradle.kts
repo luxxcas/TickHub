@@ -32,6 +32,12 @@ android {
         }
     }
 
+    // Keep Java target in sync with Kotlin (miuix-nav ships JVM 21 bytecode).
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
+
     defaultConfig {
         applicationId = "com.luxxcas.tickhub"
         minSdk = libs.versions.minSdk.get().toInt()
