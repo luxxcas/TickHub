@@ -76,8 +76,19 @@ class DispatchEngine(
             val hasAnyLog = logs.any { it.ruleId == rule.id && it.plannedAt == base }
             when (DispatchPolicy.catchUpAction(now, dueAt, base, rule.retryAt, rule.retryPlannedAt, hasAnyLog)) {
                 DispatchPolicy.CatchUpAction.SKIP_NOT_DUE,
-                DispatchPolicy.CatchUpAction.SKIP_RETRY_PENDING,
-                DispatchPolicy.CatchUpAction.SKIP_ALREADY_ATTEMPTED -> continue
+                DispatchPolicy.CatchUpAction.SKIP_RETRY_PENDING -> continue
+                DispatchPolicy.CatchUpAction.SKIP_ALREADY_ATTEMPTED -> {
+                    // Self-heal a slot stranded in the past: the slot already has
+                    // a log, so catchUp will never retry it, and no alarm can be
+                    // armed for a past time. This happens when a serial catch-up
+                    // chain was interrupted (process death / cap on older code).
+                    // Advance from NOW so the rule resumes its normal schedule.
+                    if (DispatchPolicy.needsStuckReschedule(base, now) && !catchUpInProgress.contains(rule.id)) {
+                        AppLogger.w("Engine", "catchUp STUCK past slot rule=${rule.id.take(8)} base=$base — recompute from now")
+                        rescheduleFromNow(rule)
+                    }
+                    continue
+                }
                 DispatchPolicy.CatchUpAction.DISPATCH_RETRY_OVERDUE ->
                     AppLogger.w("Engine", "catchUp RETRY overdue rule=${rule.id.take(8)} slot=$base retryAt=${rule.retryAt}")
                 DispatchPolicy.CatchUpAction.DISPATCH_MAKEUP ->
@@ -94,6 +105,35 @@ class DispatchEngine(
             count++
         }
         return count
+    }
+
+    /**
+     * Self-heal helper: drop a stale past slot and arm the next occurrence from
+     * NOW. Used by the catch-up self-heal and the serial-chain cap. Field-level
+     * patch never resurrects a rule the user disabled while we were running.
+     */
+    private suspend fun rescheduleFromNow(rule: Rule) {
+        val (next, effective) = repository.computeNextFire(rule, LocalDateTime.now())
+        if (next == null || effective == null) {
+            repository.updateRuleFields(rule.id) { cur ->
+                if (cur.status != RuleStatus.ENABLED) return@updateRuleFields cur
+                cur.copy(status = RuleStatus.COMPLETED, nextFireAt = null, effectiveFireAt = null,
+                    retryAt = null, retryPlannedAt = null, retryFailedWfIds = emptyList())
+            }
+            alarmScheduler.cancel(rule.id)
+            return
+        }
+        val freshBase = RuleEngine.toEpochMillis(next)
+        repository.updateRuleFields(rule.id) { cur ->
+            if (cur.status != RuleStatus.ENABLED) return@updateRuleFields cur
+            cur.copy(nextFireAt = freshBase, effectiveFireAt = effective,
+                retryAt = null, retryPlannedAt = null, retryFailedWfIds = emptyList())
+        }?.let { armed ->
+            if (armed.status == RuleStatus.ENABLED) {
+                alarmScheduler.cancel(armed.id)
+                alarmScheduler.scheduleWithSlot(armed, effective, freshBase)
+            }
+        }
     }
 
     /** Execute a rule dispatch. Returns the resulting status. */
@@ -394,7 +434,15 @@ class DispatchEngine(
                     // execute 的 finally 释放，避免多次 ON_RESUME 叠加新链。
                     onChainContinues()
                 } else {
-                    AppLogger.w("Engine", "catchUp chain capped rule=${rule.id.take(8)} at depth=$chainDepth")
+                    // CRITICAL: the serial chain stops at the cap, but `nextFireAt`
+                    // still points at an OVERDUE slot. Left as-is, no alarm can be
+                    // armed (scheduleAt drops past times) and the next startup sees
+                    // a log for that slot (SKIP_ALREADY_ATTEMPTED) — the rule is
+                    // stuck in the past FOREVER. Advance it from NOW so the rule
+                    // resumes its normal daily schedule; the un-caught overdue
+                    // slots are intentionally dropped (anti-fraud / battery cap).
+                    AppLogger.w("Engine", "catchUp chain capped rule=${rule.id.take(8)} at depth=$chainDepth — advance past slot from now")
+                    rescheduleFromNow(updated)
                 }
             }
         }

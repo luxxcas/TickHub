@@ -131,4 +131,15 @@ object DispatchPolicy {
         if (hasAnyLog) return CatchUpAction.SKIP_ALREADY_ATTEMPTED
         return CatchUpAction.DISPATCH_MAKEUP
     }
+
+    /**
+     * A slot whose time is in the past AND that already has a dispatch log is
+     * stranded: catchUp refuses to retry it, and no alarm can be armed for a
+     * past time. The only way out is to recompute the next occurrence from now.
+     * The grace window absorbs clock jitter and in-flight commits.
+     */
+    fun needsStuckReschedule(slotBase: Long, now: Long): Boolean =
+        slotBase < now - STUCK_SLOT_GRACE_MS
+
+    private const val STUCK_SLOT_GRACE_MS = 60_000L
 }

@@ -90,6 +90,19 @@ class DispatchPolicyTest {
     }
 
     @Test
+    fun `a past slot with a log is stranded and must be rescheduled from now`() {
+        // The exact bug: after an interrupted catch-up chain, nextFireAt stays in
+        // the past while its slot already has a log. catchUp skips it forever and
+        // no alarm can be armed for a past time => the rule never fires again.
+        assertTrue(DispatchPolicy.needsStuckReschedule(now - 3_600_000L, now))
+        assertTrue(DispatchPolicy.needsStuckReschedule(now - 120_000L, now))
+        // Grace window: recent slots are still in flight, do not touch them.
+        assertFalse(DispatchPolicy.needsStuckReschedule(now - 30_000L, now))
+        assertFalse(DispatchPolicy.needsStuckReschedule(now, now))
+        assertFalse(DispatchPolicy.needsStuckReschedule(now + 60_000L, now))
+    }
+
+    @Test
     fun `slot not yet due is skipped (no early duplicate in drift window)`() {
         val future = now + 60_000L
         val action = DispatchPolicy.catchUpAction(now, future, base, null, null, hasAnyLog = false)
