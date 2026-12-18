@@ -116,7 +116,7 @@ fun RuleEditScreen(
                     if (onBack != null) {
                         top.yukonga.miuix.kmp.basic.IconButton(
                             onClick = onBack,
-                            modifier = Modifier.semantics { contentDescription = t("返回") },
+                            modifier = Modifier.semantics { contentDescription = com.luxxcas.tickhub.util.L10n.tNow("返回") },
                         ) {
                             top.yukonga.miuix.kmp.basic.Icon(
                                 imageVector = top.yukonga.miuix.kmp.icon.MiuixIcons.Symbol.Back.toImageVector(),
