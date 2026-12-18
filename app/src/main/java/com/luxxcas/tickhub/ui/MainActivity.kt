@@ -33,10 +33,11 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.luxxcas.tickhub.R
 import com.luxxcas.tickhub.ui.theme.TickHubTheme
-import top.yukonga.miuix.kmp.basic.NavigationBar
-import top.yukonga.miuix.kmp.basic.NavigationBarDefaults
-import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationItem
+import androidx.compose.runtime.CompositionLocalProvider
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 class MainActivity : ComponentActivity() {
@@ -116,6 +117,11 @@ private fun TickHubApp() {
             return@TickHubTheme
         }
 
+        // Single backdrop shared by the glass nav bar and each screen's glass
+        // top bar. The captured layer is the opaque page content only — glass
+        // surfaces live in Scaffold slots (outside content), so no self-sampling.
+        val glassBackdrop = rememberAppGlassBackdrop()
+        CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop) {
         // NavigationBar lives in the Scaffold bottomBar so the system measures
         // its real height (item height + gesture-bar inset + display cutout) on
         // every device. Screens receive the measured bottom padding instead of
@@ -124,40 +130,41 @@ private fun TickHubApp() {
             containerColor = MiuixTheme.colorScheme.background,
             bottomBar = {
                 if (!showLogs) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(MiuixTheme.colorScheme.surface)
-                    ) {
-                        NavigationBar(color = MiuixTheme.colorScheme.surface) {
-                            val labels = listOf(t("仓库"), t("规则"), t("历史"), t("设置"))
-                            val icons = listOf(
-                                R.drawable.ic_folder_outlined,
-                                R.drawable.ic_alarm_outlined,
-                                R.drawable.ic_history_outlined,
-                                R.drawable.ic_settings_outlined,
-                            )
-                            val itemColors = NavigationBarDefaults.navigationBarItemColors(
-                                selectedContentColor = MiuixTheme.colorScheme.primary,
-                            )
-                            labels.forEachIndexed { index, label ->
-                                NavigationBarItem(
-                                    selected = tab == index,
-                                    onClick = {
-                                        tab = index
-                                        com.luxxcas.tickhub.util.Haptics.tick(context)
-                                    },
-                                    icon = ImageVector.vectorResource(icons[index]),
-                                    label = label,
-                                    colors = itemColors,
-                                )
-                            }
-                        }
+                    val labels = listOf(t("仓库"), t("规则"), t("历史"), t("设置"))
+                    val icons = listOf(
+                        R.drawable.ic_folder_outlined,
+                        R.drawable.ic_alarm_outlined,
+                        R.drawable.ic_history_outlined,
+                        R.drawable.ic_settings_outlined,
+                    )
+                    val items = labels.mapIndexed { index, label ->
+                        GlassNavigationItem(
+                            icon = ImageVector.vectorResource(icons[index]),
+                            label = label,
+                            contentDescription = label,
+                        )
                     }
+                    GlassNavigationBar(
+                        items = items,
+                        selectedIndex = tab,
+                        onSelect = { index ->
+                            tab = index
+                            com.luxxcas.tickhub.util.Haptics.tick(context)
+                        },
+                        backdrop = glassBackdrop,
+                    )
                 }
             },
         ) { outerPadding ->
             val bottomPadding = outerPadding.calculateBottomPadding()
+            // Record the opaque page layer for glass sampling. Keep this on a
+            // Box that wraps only content — never on a glass surface itself.
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .layerBackdrop(glassBackdrop)
+                    .background(MiuixTheme.colorScheme.surface)
+            ) {
             if (showLogs) {
                 LogScreen(onBack = { showLogs = false })
             } else {
@@ -168,6 +175,8 @@ private fun TickHubApp() {
                     3 -> SettingsScreen(settingsVm, bottomPadding, onOpenLogs = { showLogs = true })
                 }
             }
+            }
+        }
         }
     }
 }

@@ -3,23 +3,17 @@ package com.luxxcas.tickhub.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 
 /**
- * Miuix's official collapsing top bar: a large left-aligned title while the
- * content is at the top, which folds into a compact centered title on scroll —
- * the same behavior as HyperOS settings. Backed by [MiuixScrollBehavior] so the
- * title transition is driven by the nested scroll of the content list.
+ * Miuix's official glass collapsing top bar: a large left-aligned title while
+ * the content is at the top, folding into a compact centered title on scroll —
+ * the HyperOS settings behaviour. Uses the shared app backdrop so the bar
+ * samples the opaque page content; on API < 33 the glass degrades to opaque.
  */
 @Composable
 fun rememberCollapsingTopBar(): ScrollBehavior = top.yukonga.miuix.kmp.basic.MiuixScrollBehavior()
 
-/**
- * Collapsing top bar with optional trailing actions. The bar background stays
- * the page background; the large title is left aligned and the compact title
- * is centered when collapsed.
- */
 @Composable
 fun CollapsingTopBar(
     title: String,
@@ -27,11 +21,12 @@ fun CollapsingTopBar(
     modifier: Modifier = Modifier,
     actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
 ) {
-    TopAppBar(
+    GlassTopAppBar(
         title = title,
         modifier = modifier,
         expandable = true,
-        color = MiuixTheme.colorScheme.background,
+        progressiveBlur = true,
+        backdrop = LocalGlassBackdrop.current,
         scrollBehavior = scrollBehavior,
         actions = actions,
     )
