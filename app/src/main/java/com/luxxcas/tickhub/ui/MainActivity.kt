@@ -263,5 +263,6 @@ private fun RuleEditHost(
             onDone()
         },
         onCancel = onDone,
+        onBack = onDone,
     )
 }

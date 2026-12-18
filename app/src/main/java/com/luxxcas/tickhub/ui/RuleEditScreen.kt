@@ -38,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.unit.dp
@@ -59,7 +60,8 @@ fun RuleEditScreen(
     repoNames: Map<Long, String>,
     existing: Rule?,
     onSave: (List<Rule>) -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    onBack: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var selectedIds by remember {
@@ -102,22 +104,36 @@ fun RuleEditScreen(
     @Composable
     fun repoLabel(id: Long) = (repoNames[id] ?: "${t("仓库 ")}$id").split("/").lastOrNull() ?: "${t("仓库 ")}$id"
 
-    // Fixed left-aligned title: a plain Text above the scroll area, so it
-    // stays put while content scrolls (SmallTopAppBar centers its title).
-    Box(modifier = Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background)) {
+    top.yukonga.miuix.kmp.basic.Scaffold(
+        containerColor = MiuixTheme.colorScheme.background,
+        topBar = {
+            top.yukonga.miuix.kmp.basic.SmallTopAppBar(
+                title = if (existing == null) t("新建触发规则") else t("编辑触发规则"),
+                color = MiuixTheme.colorScheme.background,
+                navigationIcon = {
+                    if (onBack != null) {
+                        top.yukonga.miuix.kmp.basic.IconButton(
+                            onClick = onBack,
+                            modifier = Modifier.semantics { contentDescription = t("返回") },
+                        ) {
+                            top.yukonga.miuix.kmp.basic.Icon(
+                                imageVector = top.yukonga.miuix.kmp.icon.MiuixIcons.Symbol.Back.toImageVector(),
+                                contentDescription = null,
+                            )
+                        }
+                    }
+                },
+            )
+        },
+    ) { editPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars)
+                .padding(editPadding)
                 .padding(horizontal = 16.dp)
-                .padding(bottom = 120.dp),
+                .padding(bottom = 24.dp),
         ) {
-        Text(
-            if (existing == null) t("新建触发规则") else t("编辑触发规则"),
-            style = MiuixTheme.textStyles.title2,
-            modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
-        )
         // ① Workflow selection — collapsible repo rows with the ^v affordance.
         SmallTitle(text = t("① 选择仓库 / 工作流"), insideMargin = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp))
         Card(modifier = Modifier.fillMaxWidth()) {
