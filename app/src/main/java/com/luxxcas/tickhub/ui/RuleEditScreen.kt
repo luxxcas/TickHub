@@ -26,6 +26,8 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -109,21 +111,22 @@ fun RuleEditScreen(
     @Composable
     fun repoLabel(id: Long) = (repoNames[id] ?: "${t("仓库 ")}$id").split("/").lastOrNull() ?: "${t("仓库 ")}$id"
 
+    // Sub-page owns its own backdrop; the opaque sibling below is the only
+    // sampled layer, so the glass top bar and cards never sample themselves.
+    val fallbackBackdrop = rememberAppGlassBackdrop()
+    val editBackdrop = LocalGlassBackdrop.current ?: fallbackBackdrop
     top.yukonga.miuix.kmp.basic.Scaffold(
         containerColor = MiuixTheme.colorScheme.background,
         topBar = {
-            top.yukonga.miuix.kmp.basic.SmallTopAppBar(
+            GlassTopAppBar(
                 title = if (existing == null) t("新建触发规则") else t("编辑触发规则"),
-                color = MiuixTheme.colorScheme.background,
+                backdrop = editBackdrop,
                 navigationIcon = {
                     if (onBack != null) {
-                        top.yukonga.miuix.kmp.basic.IconButton(
-                            onClick = onBack,
-                            modifier = Modifier.semantics { contentDescription = com.luxxcas.tickhub.util.L10n.tNow("返回") },
-                        ) {
-                            top.yukonga.miuix.kmp.basic.Icon(
-                                imageVector = top.yukonga.miuix.kmp.icon.MiuixIcons.Symbol.Back.toImageVector(),
-                                contentDescription = null,
+                        GlassIconButton(onClick = onBack) {
+                            Icon(
+                                imageVector = MiuixIcons.Symbol.Back.toImageVector(),
+                                contentDescription = com.luxxcas.tickhub.util.L10n.tNow("返回"),
                             )
                         }
                     }
@@ -131,8 +134,7 @@ fun RuleEditScreen(
             )
         },
     ) { editPadding ->
-        val fallbackBackdrop = rememberAppGlassBackdrop()
-    val backdrop = LocalGlassBackdrop.current ?: fallbackBackdrop
+        val backdrop = editBackdrop
         Box(Modifier.fillMaxSize().padding(editPadding)) {
         Box(
             modifier = Modifier

@@ -4,7 +4,8 @@ package com.luxxcas.tickhub.ui
  */
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -43,16 +44,19 @@ fun rememberAppGlassBackdrop(): LayerBackdrop = rememberLayerBackdrop(
  * Uses the same puredThinGlass material and edge lighting as Miuix's own
  * floating navigation bar, with a neutral opaque fallback when glass is
  * unsupported or no backdrop is available.
+ *
+ * Content is a [ColumnScope], matching Miuix's official Card: a group of
+ * preference rows stacks vertically. Using a Box here would overlap them.
  */
 @Composable
 fun GlassCardSurface(
     modifier: Modifier = Modifier,
     backdrop: LayerBackdrop? = LocalGlassBackdrop.current,
-    content: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
     val shape = GlassShape(20.dp)
-    Box(
+    Column(
         modifier = modifier.glassPanel(
             backdrop = backdrop,
             shape = shape,
@@ -65,7 +69,6 @@ fun GlassCardSurface(
                 .clip(shape)
                 .background(MiuixTheme.colorScheme.surfaceContainer),
         ),
-    ) {
-        content()
-    }
+        content = content,
+    )
 }

@@ -274,5 +274,10 @@ object L10n {
         "项目地址" to "Project home",
         "在浏览器打开" to "Open in browser",
         "切换主题" to "Switch theme",
+        // ---- Support the author ----
+        "给作者打Call" to "Support the author",
+        "赞赏码" to "Reward QR code",
+        "感谢你的支持" to "Thanks for your support",
+        "扫码赞赏，请按需打赏" to "Scan to support, any amount is appreciated",
     )
 }

@@ -11,7 +11,9 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -43,9 +45,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
@@ -64,23 +67,23 @@ fun LogScreen(onBack: (() -> Unit)? = null) {
     }
     val visibleText = remember(logText) { logText.lines().takeLast(500).joinToString("\n") }
 
+    // Sub-page glass: one backdrop, one opaque sibling layer; the glass top bar
+    // samples only that layer, never itself.
+    val fallbackBackdrop = rememberAppGlassBackdrop()
+    val logBackdrop = LocalGlassBackdrop.current ?: fallbackBackdrop
     Scaffold(
         containerColor = MiuixTheme.colorScheme.background,
         topBar = {
-            SmallTopAppBar(
+            GlassTopAppBar(
                 title = t("调试日志"),
-                color = MiuixTheme.colorScheme.background,
+                backdrop = logBackdrop,
                 navigationIcon = {
                     if (onBack != null) {
-                        IconButton(
-                            onClick = onBack,
-                            modifier = Modifier.semantics { contentDescription = L10n.tNow("返回") },
-                        ) {
+                        GlassIconButton(onClick = onBack) {
                             Icon(
                                 imageVector = MiuixIcons.Symbol.Back.toImageVector(),
                                 contentDescription = L10n.tNow("返回"),
                                 modifier = Modifier.size(24.dp),
-                                tint = MiuixTheme.colorScheme.onBackground,
                             )
                         }
                     }
@@ -88,8 +91,15 @@ fun LogScreen(onBack: (() -> Unit)? = null) {
             )
         },
     ) { pad ->
+        Box(Modifier.fillMaxSize().padding(pad)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .layerBackdrop(logBackdrop)
+                .background(MiuixTheme.colorScheme.surface),
+        )
         Column(
-            modifier = Modifier.fillMaxSize().padding(pad).padding(horizontal = 16.dp).padding(top = 4.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(top = 4.dp),
         ) {
             Text(
                 t("记录闹钟注册/触发、网络等待、dispatch 全过程，可导出分析故障"),
@@ -145,6 +155,7 @@ fun LogScreen(onBack: (() -> Unit)? = null) {
                     .verticalScroll(scroll)
                     .horizontalScroll(rememberScrollState()),
             )
+        }
         }
     }
 }

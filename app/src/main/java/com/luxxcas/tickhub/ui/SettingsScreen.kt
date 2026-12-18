@@ -1,5 +1,9 @@
 package com.luxxcas.tickhub.ui
 /**
+ * Settings page. Functional partitions use Miuix preference rows on glass cards;
+ * the About group carries the project links and the author-support (打Call) entry.
+ */
+/**
  * Settings screen and PageController: permissions, language/theme, holidays, feedback, debug log and logout.
  */
 
@@ -31,12 +35,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import android.widget.Toast
+import androidx.compose.foundation.Image
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.painterResource
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import androidx.lifecycle.Lifecycle
@@ -54,16 +61,19 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Gift
 import top.yukonga.miuix.kmp.icon.symbol.Theme
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.glass.GlassDialog
 
 class SettingsScreenState {
     var resumeTick by mutableIntStateOf(0)
     var confirmLogout by mutableStateOf(false)
     var showReleaseNotes by mutableStateOf(false)
+    var showReward by mutableStateOf(false)
 }
 
 @Composable
@@ -77,6 +87,7 @@ class SettingsPageController(val vm: SettingsViewModel) {
     fun resetTransientState() {
         state.confirmLogout = false
         state.showReleaseNotes = false
+        state.showReward = false
     }
 
     @Composable
@@ -206,6 +217,32 @@ fun SettingsScreen(
         onAction = { release?.let { openUrl(context, it.url) } },
         onDismiss = { state.showReleaseNotes = false },
     )
+
+    // Author-support QR in a Miuix glass dialog: the only content is the code
+    // and a short hint; dismiss via the backdrop or the system back gesture.
+    GlassDialog(
+        show = state.showReward,
+        onDismissRequest = { state.showReward = false },
+        backdrop = LocalGlassBackdrop.current,
+        title = t("给作者打Call"),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Image(
+                painter = painterResource(com.luxxcas.tickhub.R.drawable.author_reward_code),
+                contentDescription = t("赞赏码"),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = t("扫码赞赏，请按需打赏"),
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+        }
+    }
 
     val scheme = MiuixTheme.colorScheme
     // Cards live in a single item — there are few and it keeps the existing
@@ -374,6 +411,20 @@ fun SettingsScreen(
                 ArrowPreference(
                     title = t("项目地址"),
                     onClick = { openUrl(context, UpdateChecker.PROJECT_URL) },
+                )
+                ArrowPreference(
+                    title = t("给作者打Call"),
+                    summary = t("扫码赞赏，请按需打赏"),
+                    startAction = {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.Gift.toImageVector(),
+                            contentDescription = null,
+                            modifier = Modifier.size(22.dp),
+                            tint = scheme.primary,
+                        )
+                    },
+                    holdDownState = state.showReward,
+                    onClick = { Haptics.tick(context); state.showReward = true },
                 )
                 if (update is UpdateState.Available) {
                     ArrowPreference(
