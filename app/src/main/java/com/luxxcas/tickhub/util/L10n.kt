@@ -279,5 +279,23 @@ object L10n {
         "赞赏码" to "Reward QR code",
         "感谢你的支持" to "Thanks for your support",
         "扫码赞赏，请按需打赏" to "Scan to support, any amount is appreciated",
+        // ---- dashboard ----
+        "概览" to "Overview",
+        "任务" to "Tasks",
+        "记录" to "Activity",
+        "下一次触发" to "Next run",
+        "待安排" to "Not scheduled",
+        "暂无待触发任务" to "No upcoming runs",
+        "新建规则后，这里会显示下一次触发时间" to "Create a rule to see its next run here",
+        "正在执行 " to "Running ",
+        " 个任务" to " tasks",
+        "启用中的任务" to "Active tasks",
+        "今日执行" to "Runs today",
+        "已纳管工作流" to "Managed workflows",
+        "先设置工作流" to "Set up workflows first",
+        "扫描仓库，选择要纳管的 Actions 工作流" to "Scan repos and pick the Actions workflows to manage",
+        "最近执行" to "Recent runs",
+        "仓库与工作流" to "Repos & workflows",
+        "调度来源" to "Schedule source",
     )
 }

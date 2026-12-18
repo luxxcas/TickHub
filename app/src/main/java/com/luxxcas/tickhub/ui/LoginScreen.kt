@@ -57,13 +57,8 @@ fun LoginScreen(state: LoginUiState, vm: AuthViewModel, configured: Boolean) {
     val lang by L10n.lang.collectAsState()
     val fallbackBackdrop = rememberAppGlassBackdrop()
     val backdrop = LocalGlassBackdrop.current ?: fallbackBackdrop
-    Box(Modifier.fillMaxSize().background(MiuixTheme.colorScheme.surface)) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .layerBackdrop(backdrop)
-            .background(MiuixTheme.colorScheme.surface),
-    )
+    Box(Modifier.fillMaxSize()) {
+    AmbientGlassBackdrop(backdrop)
     Column(
         modifier = Modifier
             .fillMaxSize()

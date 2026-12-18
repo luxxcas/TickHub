@@ -107,64 +107,42 @@ fun ReposTopBarActions(
     repos: List<RepoItem>,
     onRemoveRepo: (Long) -> Unit,
 ) {
-    val context = LocalContext.current
     if (!state.multiSelect) {
-        IconButton(
-            onClick = {
-                Haptics.tick(context)
-                state.multiSelect = true
-                state.selectedRepoIds = emptySet()
-            },
-            enabled = repos.isNotEmpty(),
-        ) {
-            Icon(
-                imageVector = MiuixIcons.Symbol.MultiSelect.toImageVector(),
-                contentDescription = t("多选"),
-                modifier = Modifier.size(24.dp),
-                tint = MiuixTheme.colorScheme.onBackground,
-            )
+        if (repos.isNotEmpty()) {
+            GlassBarAction(
+                onClick = { state.multiSelect = true; state.selectedRepoIds = emptySet() },
+                description = t("多选"),
+            ) {
+                Icon(imageVector = MiuixIcons.Symbol.MultiSelect.toImageVector(), contentDescription = null)
+            }
         }
         return
     }
-    IconButton(onClick = {
-        Haptics.tick(context)
-        state.selectedRepoIds = if (state.selectedRepoIds.size == repos.size) {
-            emptySet()
-        } else {
-            repos.map { it.id }.toSet()
-        }
-    }) {
-        Icon(
-            imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(),
-            contentDescription = t("全选"),
-            modifier = Modifier.size(24.dp),
-            tint = MiuixTheme.colorScheme.onBackground,
-        )
+    GlassBarAction(
+        onClick = {
+            state.selectedRepoIds = if (state.selectedRepoIds.size == repos.size) {
+                emptySet()
+            } else repos.map { it.id }.toSet()
+        },
+        description = t("全选"),
+    ) {
+        Icon(imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(), contentDescription = null)
     }
-    IconButton(onClick = {
-        Haptics.tick(context)
-        state.selectedRepoIds.forEach(onRemoveRepo)
-        state.selectedRepoIds = emptySet()
-        state.multiSelect = false
-    }) {
-        Icon(
-            imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
-            contentDescription = t("删除"),
-            modifier = Modifier.size(24.dp),
-            tint = MiuixTheme.colorScheme.onBackground,
-        )
+    GlassBarAction(
+        onClick = {
+            state.selectedRepoIds.forEach(onRemoveRepo)
+            state.selectedRepoIds = emptySet()
+            state.multiSelect = false
+        },
+        description = t("删除"),
+    ) {
+        Icon(imageVector = MiuixIcons.Symbol.Delete.toImageVector(), contentDescription = null)
     }
-    IconButton(onClick = {
-        Haptics.tick(context)
-        state.multiSelect = false
-        state.selectedRepoIds = emptySet()
-    }) {
-        Icon(
-            imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
-            contentDescription = t("取消"),
-            modifier = Modifier.size(24.dp),
-            tint = MiuixTheme.colorScheme.onBackground,
-        )
+    GlassBarAction(
+        onClick = { state.multiSelect = false; state.selectedRepoIds = emptySet() },
+        description = t("取消"),
+    ) {
+        Icon(imageVector = MiuixIcons.Symbol.Close1.toImageVector(), contentDescription = null)
     }
 }
 

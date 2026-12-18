@@ -36,6 +36,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import androidx.compose.foundation.layout.RowScope
 
 /**
  * Thin adapters around Miuix components: TickHub only adds its app-wide haptic
@@ -194,6 +196,26 @@ fun ActionText(
             .padding(horizontal = 6.dp, vertical = 4.dp),
         color = if (enabled) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.disabledPrimary,
         style = MiuixTheme.textStyles.body2,
+    )
+}
+
+/**
+ * Glass top-bar action. Inside a GlassTopAppBar, an ordinary IconButton reads
+ * as a flat cut-out; the official GlassIconButton inherits the bar's material
+ * so actions share the same light and refraction as the bar itself.
+ */
+@Composable
+fun GlassBarAction(
+    onClick: () -> Unit,
+    description: String,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val context = LocalContext.current
+    GlassIconButton(
+        onClick = { Haptics.tick(context); onClick() },
+        modifier = modifier.semantics { contentDescription = description },
+        content = content,
     )
 }
 

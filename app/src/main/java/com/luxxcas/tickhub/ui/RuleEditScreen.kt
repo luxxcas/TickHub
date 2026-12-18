@@ -136,12 +136,7 @@ fun RuleEditScreen(
     ) { editPadding ->
         val backdrop = editBackdrop
         Box(Modifier.fillMaxSize().padding(editPadding)) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .layerBackdrop(backdrop)
-                .background(MiuixTheme.colorScheme.surface),
-        )
+        AmbientGlassBackdrop(backdrop)
         Column(
             modifier = Modifier
                 .fillMaxSize()

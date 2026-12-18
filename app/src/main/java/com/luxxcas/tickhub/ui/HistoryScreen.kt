@@ -103,60 +103,34 @@ fun HistoryTopBarActions(
     selectedLogIds: Set<String>,
     onDeleteLogs: (Set<String>) -> Unit,
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
     if (!state.multiSelect) {
-        IconButton(
-            onClick = {
-                com.luxxcas.tickhub.util.Haptics.tick(context)
-                state.multiSelect = true
-                state.selectedIds = emptySet()
-            },
-            enabled = logs.isNotEmpty(),
-        ) {
-            Icon(
-                imageVector = MiuixIcons.Symbol.MultiSelect.toImageVector(),
-                contentDescription = t("多选"),
-                modifier = Modifier.size(24.dp),
-                tint = MiuixTheme.colorScheme.onBackground,
-            )
+        if (logs.isNotEmpty()) {
+            GlassBarAction(
+                onClick = { state.multiSelect = true; state.selectedIds = emptySet() },
+                description = t("多选"),
+            ) {
+                Icon(imageVector = MiuixIcons.Symbol.MultiSelect.toImageVector(), contentDescription = null)
+            }
         }
         return
     }
-    IconButton(onClick = {
-        com.luxxcas.tickhub.util.Haptics.tick(context)
-        state.selectedIds = if (selectedLogIds.size == logs.size) emptySet() else logs.map { it.id }.toSet()
-    }) {
-        Icon(
-            imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(),
-            contentDescription = t("全选"),
-            modifier = Modifier.size(24.dp),
-            tint = MiuixTheme.colorScheme.onBackground,
-        )
+    GlassBarAction(
+        onClick = { state.selectedIds = if (selectedLogIds.size == logs.size) emptySet() else logs.map { it.id }.toSet() },
+        description = t("全选"),
+    ) {
+        Icon(imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(), contentDescription = null)
     }
-    IconButton(onClick = {
-        com.luxxcas.tickhub.util.Haptics.tick(context)
-        onDeleteLogs(selectedLogIds)
-        state.selectedIds = emptySet()
-        state.multiSelect = false
-    }) {
-        Icon(
-            imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
-            contentDescription = t("删除"),
-            modifier = Modifier.size(24.dp),
-            tint = MiuixTheme.colorScheme.onBackground,
-        )
+    GlassBarAction(
+        onClick = { onDeleteLogs(selectedLogIds); state.selectedIds = emptySet(); state.multiSelect = false },
+        description = t("删除"),
+    ) {
+        Icon(imageVector = MiuixIcons.Symbol.Delete.toImageVector(), contentDescription = null)
     }
-    IconButton(onClick = {
-        com.luxxcas.tickhub.util.Haptics.tick(context)
-        state.multiSelect = false
-        state.selectedIds = emptySet()
-    }) {
-        Icon(
-            imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
-            contentDescription = t("取消"),
-            modifier = Modifier.size(24.dp),
-            tint = MiuixTheme.colorScheme.onBackground,
-        )
+    GlassBarAction(
+        onClick = { state.multiSelect = false; state.selectedIds = emptySet() },
+        description = t("取消"),
+    ) {
+        Icon(imageVector = MiuixIcons.Symbol.Close1.toImageVector(), contentDescription = null)
     }
 }
 

@@ -61,6 +61,7 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Folder
 import top.yukonga.miuix.kmp.icon.symbol.Gift
 import top.yukonga.miuix.kmp.icon.symbol.Theme
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -68,6 +69,7 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 
 class SettingsScreenState {
     var resumeTick by mutableIntStateOf(0)
@@ -83,6 +85,7 @@ fun rememberSettingsScreenState(): SettingsScreenState = remember { SettingsScre
 class SettingsPageController(val vm: SettingsViewModel) {
     val state = SettingsScreenState()
     var onOpenLogs: () -> Unit = {}
+    var onOpenRepos: () -> Unit = {}
 
     fun resetTransientState() {
         state.confirmLogout = false
@@ -103,6 +106,7 @@ class SettingsPageController(val vm: SettingsViewModel) {
             scrollBehavior = scrollBehavior,
             contentPadding = contentPadding,
             onOpenLogs = { onOpenLogs() },
+            onOpenRepos = { onOpenRepos() },
         )
     }
 }
@@ -116,23 +120,10 @@ fun SettingsTopBarActions(vm: SettingsViewModel) {
     val context = LocalContext.current
     val themeMode by vm.themeMode.collectAsState()
     val themeLabel = t("切换主题")
-    val themeState = when (themeMode) {
-        0 -> t("浅色")
-        1 -> t("深色")
-        else -> t("跟随系统")
-    }
-    IconButton(
-        onClick = { Haptics.tick(context); vm.cycleTheme() },
-        modifier = Modifier.semantics {
-            contentDescription = themeLabel
-            stateDescription = themeState
-        },
-    ) {
+    GlassIconButton(onClick = { Haptics.tick(context); vm.cycleTheme() }) {
         Icon(
             imageVector = MiuixIcons.Symbol.Theme.toImageVector(),
             contentDescription = themeLabel,
-            modifier = Modifier.size(24.dp),
-            tint = MiuixTheme.colorScheme.onBackground,
         )
     }
 }
@@ -144,6 +135,7 @@ fun SettingsScreen(
     scrollBehavior: ScrollBehavior,
     contentPadding: PaddingValues,
     onOpenLogs: (() -> Unit)? = null,
+    onOpenRepos: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val showExec by vm.showExecutionStatusFlow.collectAsState()
@@ -257,9 +249,29 @@ fun SettingsScreen(
     ) {
         item {
         Column {
-            // Functional partitions use Miuix's SmallTitle + Card + preference
-            // rows. Row text starts at BasicComponent's 16.dp inset, matching
-            // the SmallTitle inset above it.
+            // Setup lives behind a sub-page: workflow selection is a one-time
+            // step, not a daily tab. It opens from here and from the dashboard.
+            SmallTitle(
+                text = t("调度来源"),
+                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            )
+            GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
+                ArrowPreference(
+                    title = t("仓库与工作流"),
+                    summary = t("扫描仓库，选择要纳管的 Actions 工作流"),
+                    startAction = {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.Folder.toImageVector(),
+                            contentDescription = null,
+                            modifier = Modifier.size(22.dp),
+                            tint = scheme.primary,
+                        )
+                    },
+                    onClick = { Haptics.tick(context); onOpenRepos?.invoke() },
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+
             SmallTitle(
                 text = t("后台运行"),
                 insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),

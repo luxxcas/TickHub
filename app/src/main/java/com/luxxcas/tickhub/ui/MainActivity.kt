@@ -38,10 +38,10 @@ import com.luxxcas.tickhub.util.t
 import com.luxxcas.tickhub.ui.theme.TickHubTheme
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Folder
+import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
 import top.yukonga.miuix.kmp.icon.symbol.Recent
 import top.yukonga.miuix.kmp.icon.symbol.Settings
-import top.yukonga.miuix.kmp.icon.symbol.Timer
+import top.yukonga.miuix.kmp.icon.symbol.Tasks
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
@@ -158,6 +158,13 @@ private fun TickHubApp() {
                         onCreateRule = { backStack.add(Route.RuleEditNew) },
                         onEditRule = { backStack.add(Route.RuleEdit(it)) },
                         onOpenLogs = { backStack.add(Route.LogViewer) },
+                        onOpenRepos = { backStack.add(Route.Repos) },
+                    )
+                }
+                entry<Route.Repos>(swipeDismiss = NavSwipeDirection.LeftToRight) {
+                    ReposHost(
+                        vm = repoVm,
+                        onBack = { backStack.removeLastOrNull() },
                     )
                 }
                 entry<Route.RuleEditNew>(swipeDismiss = NavSwipeDirection.LeftToRight) {
@@ -202,41 +209,45 @@ private fun MainScreen(
     onCreateRule: () -> Unit,
     onEditRule: (Rule) -> Unit,
     onOpenLogs: () -> Unit,
+    onOpenRepos: () -> Unit,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     // Tabs are switched by navigation clicks, not horizontal swipes: the
-    // Repos/Rules cards own horizontal drag gestures for swipe-to-delete.
     var currentPage by rememberSaveable { mutableIntStateOf(0) }
     // One scroll behavior per page: switching tabs must not inherit the
     // previous page's collapsed/overscroll state.
-    val reposScrollBehavior = rememberCollapsingTopBar()
+    val homeScrollBehavior = rememberCollapsingTopBar()
     val rulesScrollBehavior = rememberCollapsingTopBar()
     val historyScrollBehavior = rememberCollapsingTopBar()
     val settingsScrollBehavior = rememberCollapsingTopBar()
-    // The shell already applies Scaffold insets to the backdrop box; pages only
-    // add their own horizontal gutters and internal spacing.
     val noPagePadding = PaddingValues(0.dp)
 
     // Shell only routes. Each page controller owns its UI state, top-bar
     // actions and content — no god-shell state, no scattered top-bar helpers.
-    val reposPage = rememberReposPageController(repoVm)
+    val homePage = rememberHomePageController(ruleVm, historyVm, repoVm).also {
+        it.onCreateRule = onCreateRule
+        it.onOpenRepos = onOpenRepos
+        it.onOpenRules = { currentPage = 1 }
+        it.onOpenHistory = { currentPage = 2 }
+    }
     val rulesPage = rememberRulesPageController(ruleVm, repoVm).also { it.onCreateRule = onCreateRule }
     val historyPage = rememberHistoryPageController(historyVm)
-    val settingsPage = rememberSettingsPageController(settingsVm).also { it.onOpenLogs = onOpenLogs }
+    val settingsPage = rememberSettingsPageController(settingsVm).also {
+        it.onOpenLogs = onOpenLogs
+        it.onOpenRepos = onOpenRepos
+    }
 
-    val labels = listOf(t("仓库"), t("规则"), t("历史"), t("设置"))
+    // Dashboard-first IA: the daily job of a scheduler is "what runs next",
+    // not repo config. Repo setup moved to a sub-page reached from home/settings.
+    val labels = listOf(t("概览"), t("任务"), t("记录"), t("设置"))
     val icons = listOf(
-        MiuixIcons.Symbol.Folder.toImageVector(),
-        MiuixIcons.Symbol.Timer.toImageVector(),
+        MiuixIcons.Symbol.HomeScreen.toImageVector(),
+        MiuixIcons.Symbol.Tasks.toImageVector(),
         MiuixIcons.Symbol.Recent.toImageVector(),
         MiuixIcons.Symbol.Settings.toImageVector(),
     )
     val navItems = labels.mapIndexed { index, label ->
-        GlassNavigationItem(
-            icon = icons[index],
-            label = label,
-            contentDescription = label,
-        )
+        GlassNavigationItem(icon = icons[index], label = label, contentDescription = label)
     }
 
     Scaffold(
@@ -244,17 +255,17 @@ private fun MainScreen(
         topBar = {
             when (currentPage) {
                 0 -> CollapsingTopBar(
-                    title = t("仓库纳管"),
-                    scrollBehavior = reposScrollBehavior,
-                    actions = { reposPage.TopBarActions() },
+                    title = t("概览"),
+                    scrollBehavior = homeScrollBehavior,
+                    actions = { homePage.TopBarActions() },
                 )
                 1 -> CollapsingTopBar(
-                    title = t("触发规则"),
+                    title = t("任务"),
                     scrollBehavior = rulesScrollBehavior,
                     actions = { rulesPage.TopBarActions() },
                 )
                 2 -> CollapsingTopBar(
-                    title = t("触发历史"),
+                    title = t("记录"),
                     scrollBehavior = historyScrollBehavior,
                     actions = { historyPage.TopBarActions() },
                 )
@@ -271,9 +282,7 @@ private fun MainScreen(
                 selectedIndex = currentPage,
                 onSelect = { index ->
                     if (index != currentPage) {
-                        // Match the old page-scoped state lifetime: leaving a page
-                        // drops its transient selection, not its domain data.
-                        reposPage.resetTransientState()
+                        homePage.resetTransientState()
                         rulesPage.resetTransientState()
                         historyPage.resetTransientState()
                         settingsPage.resetTransientState()
@@ -288,23 +297,45 @@ private fun MainScreen(
             )
         },
     ) { contentPadding ->
-        // The backdrop records ONLY the opaque background. Glass cards are
-        // drawn by pages in a sibling layer, so they never sample themselves.
+        // The backdrop records the opaque ambient glow layer. Glass bars and
+        // cards are drawn in sibling layers, so they never sample themselves.
         Box(Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .layerBackdrop(backdrop)
-                    .background(MiuixTheme.colorScheme.surface),
-            )
+            AmbientGlassBackdrop(backdrop)
             Box(Modifier.fillMaxSize().padding(contentPadding)) {
                 when (currentPage) {
-                0 -> reposPage.Content(reposScrollBehavior, noPagePadding)
+                0 -> homePage.Content(homeScrollBehavior, noPagePadding)
                 1 -> rulesPage.Content(rulesScrollBehavior, noPagePadding, onEditRule)
                 2 -> historyPage.Content(historyScrollBehavior, noPagePadding)
                 3 -> settingsPage.Content(settingsScrollBehavior, noPagePadding)
             }
         }
+        }
+    }
+}
+
+/**
+ * Host for the repo/workflow setup sub-page. It is a configuration step, not a
+ * daily destination, so it lives behind a pushed route with its own glass bar.
+ */
+@Composable
+private fun ReposHost(vm: RepoViewModel, onBack: () -> Unit) {
+    val scrollBehavior = rememberCollapsingTopBar()
+    val controller = rememberReposPageController(vm)
+    val fallbackBackdrop = rememberAppGlassBackdrop()
+    val backdrop = LocalGlassBackdrop.current ?: fallbackBackdrop
+    top.yukonga.miuix.kmp.basic.Scaffold(
+        containerColor = MiuixTheme.colorScheme.background,
+        topBar = {
+            CollapsingTopBar(
+                title = t("仓库与工作流"),
+                scrollBehavior = scrollBehavior,
+                actions = { controller.TopBarActions() },
+            )
+        },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            AmbientGlassBackdrop(backdrop)
+            controller.Content(scrollBehavior, PaddingValues(0.dp))
         }
     }
 }

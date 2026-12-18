@@ -92,12 +92,7 @@ fun LogScreen(onBack: (() -> Unit)? = null) {
         },
     ) { pad ->
         Box(Modifier.fillMaxSize().padding(pad)) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .layerBackdrop(logBackdrop)
-                .background(MiuixTheme.colorScheme.surface),
-        )
+        AmbientGlassBackdrop(logBackdrop)
         Column(
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(top = 4.dp),
         ) {

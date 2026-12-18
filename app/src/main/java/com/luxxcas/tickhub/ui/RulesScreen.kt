@@ -117,72 +117,44 @@ fun RulesTopBarActions(
     onCreateRule: () -> Unit,
     onDeleteRules: (Set<String>) -> Unit,
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
     if (state.multiSelect) {
-        IconButton(onClick = {
-            Haptics.tick(context)
-            state.selectedIds = if (state.selectedIds.size == rules.size) emptySet() else rules.map { it.id }.toSet()
-        }) {
-            Icon(
-                imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(),
-                contentDescription = t("全选"),
-                modifier = Modifier.size(24.dp),
-                tint = MiuixTheme.colorScheme.onBackground,
-            )
+        GlassBarAction(
+            onClick = {
+                state.selectedIds = if (state.selectedIds.size == rules.size) emptySet() else rules.map { it.id }.toSet()
+            },
+            description = t("全选"),
+        ) {
+            Icon(imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(), contentDescription = null)
         }
-        IconButton(onClick = {
-            Haptics.tick(context)
-            onDeleteRules(state.selectedIds)
-            state.selectedIds = emptySet()
-            state.multiSelect = false
-        }) {
-            Icon(
-                imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
-                contentDescription = t("删除"),
-                modifier = Modifier.size(24.dp),
-                tint = MiuixTheme.colorScheme.onBackground,
-            )
+        GlassBarAction(
+            onClick = {
+                onDeleteRules(state.selectedIds)
+                state.selectedIds = emptySet()
+                state.multiSelect = false
+            },
+            description = t("删除"),
+        ) {
+            Icon(imageVector = MiuixIcons.Symbol.Delete.toImageVector(), contentDescription = null)
         }
-        IconButton(onClick = {
-            Haptics.tick(context)
-            state.multiSelect = false
-            state.selectedIds = emptySet()
-        }) {
-            Icon(
-                imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
-                contentDescription = t("取消"),
-                modifier = Modifier.size(24.dp),
-                tint = MiuixTheme.colorScheme.onBackground,
-            )
+        GlassBarAction(
+            onClick = { state.multiSelect = false; state.selectedIds = emptySet() },
+            description = t("取消"),
+        ) {
+            Icon(imageVector = MiuixIcons.Symbol.Close1.toImageVector(), contentDescription = null)
         }
     } else {
-        IconButton(
-            onClick = {
-                Haptics.tick(context)
-                state.multiSelect = true
-                state.selectedIds = emptySet()
-            },
-            enabled = rules.isNotEmpty(),
-        ) {
-            Icon(
-                imageVector = MiuixIcons.Symbol.MultiSelect.toImageVector(),
-                contentDescription = t("多选"),
-                modifier = Modifier.size(24.dp),
-                tint = MiuixTheme.colorScheme.onBackground,
-            )
+        if (rules.isNotEmpty()) {
+            GlassBarAction(
+                onClick = { state.multiSelect = true; state.selectedIds = emptySet() },
+                description = t("多选"),
+            ) {
+                Icon(imageVector = MiuixIcons.Symbol.MultiSelect.toImageVector(), contentDescription = null)
+            }
         }
-        val newRuleLabel = t("新建规则")
-        IconButton(
-            onClick = { Haptics.tick(context); onCreateRule() },
-            enabled = canCreateRule,
-            modifier = Modifier.semantics { contentDescription = newRuleLabel },
-        ) {
-            Icon(
-                imageVector = MiuixIcons.Symbol.Add.toImageVector(),
-                contentDescription = newRuleLabel,
-                modifier = Modifier.size(24.dp),
-                tint = MiuixTheme.colorScheme.onBackground,
-            )
+        if (canCreateRule) {
+            GlassBarAction(onClick = onCreateRule, description = t("新建规则")) {
+                Icon(imageVector = MiuixIcons.Symbol.Add.toImageVector(), contentDescription = null)
+            }
         }
     }
 }
