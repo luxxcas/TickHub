@@ -3,7 +3,7 @@
 [![CI](https://github.com/luxxcas/TickHub/actions/workflows/build-release.yml/badge.svg)](https://github.com/luxxcas/TickHub/actions/workflows/build-release.yml)
 [![Release](https://img.shields.io/github/v/release/luxxcas/TickHub)](https://github.com/luxxcas/TickHub/releases)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Android%208%2B-green.svg)](#quick-start)
+[![Platform](https://img.shields.io/badge/platform-Android%2013%2B-green.svg)](#quick-start)
 
 [简体中文](README.md) · English
 
@@ -47,7 +47,7 @@ Check all workflow files in this GitHub repository, disable on.schedule (includi
 
 ### 2. Install
 
-Download the latest APK from [Releases](https://github.com/luxxcas/TickHub/releases). Android 8.0 or newer is required.
+Download the latest APK from [Releases](https://github.com/luxxcas/TickHub/releases). Android 13 or newer is required.
 
 > 1.0.11 changed the signing key: uninstall 1.0.10 or older before installing. Versions from 1.0.11 onward can upgrade in place. Uninstalling clears local rules and sign-in state.
 
@@ -98,7 +98,7 @@ flowchart LR
 
 ## Scope and limits
 
-- Requires an Android 8.0+ device with exact alarms and background execution allowed.
+- Requires an Android 13+ device with exact alarms and background execution allowed.
 - Data stays on the device; there is no cloud sync. Uninstalling clears local rules and sign-in state.
 - Tasks still run on GitHub Actions; TickHub only triggers and tracks them.
 - For second-level precision or high-availability scheduling, use GitHub's native `on.schedule` or your own scheduler.

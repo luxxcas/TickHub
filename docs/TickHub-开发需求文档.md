@@ -6,7 +6,7 @@
 | 版本 | 1.0.11 |
 | 仓库 | <https://github.com/luxxcas/TickHub> |
 | 包名 | `com.luxxcas.tickhub` |
-| 运行环境 | Android 8.0 / API 26 及以上 |
+| 运行环境 | Android 13 / API 33 及以上（Miuix 玻璃材质要求） |
 | 技术栈 | Kotlin、Jetpack Compose、DataStore、WorkManager、OkHttp、kotlinx.serialization |
 | 发布形态 | GitHub Actions 自动签名 APK，通过 Releases 分发 |
 | 测试 | JVM 单测，数量以实测为准，CI 全量执行 |
