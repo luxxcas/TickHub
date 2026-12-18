@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub.scheduler
+/**
+ * WorkManager bridge that runs a due dispatch off the main thread and delegates to DispatchEngine.
+ */
 
 import android.content.Context
 import androidx.work.Constraints

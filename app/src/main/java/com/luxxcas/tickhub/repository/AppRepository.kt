@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub.repository
+/**
+ * Repository facade combining token, repository scanning, rule persistence, dispatch history and holiday-calendar state.
+ */
 
 import android.content.Context
 import androidx.datastore.core.DataStore

@@ -1,0 +1,98 @@
+# TickHub UI 重构交接说明
+
+> 当前状态：`1.2.0-beta7 / versionCode 1020007`，已用与线上一致的正式签名构建并安装在真机验证。未发布正式版。
+
+## 1. 项目是什么
+
+TickHub 是一个 Android 13+ 的 GitHub Actions 定时调度器。核心功能：
+
+- GitHub Device Flow 登录，保存 token。
+- 扫描仓库与工作流，选择需要纳管的工作流。
+- 创建规则：每天 / 每周 / 法定工作日 / 法定节假日 / 每隔 N 天 / 单次，支持多个触发时间、起止日期和漂移分钟。
+- 到点通过 GitHub Actions `workflow_dispatch` 触发工作流，记录计划时间、实际时间、状态、耗时和错误信息。
+- 支持补跑、网络等待、执行结果通知、日志查看/导出、主题/语言切换。
+- 中国法定节假日日历，按年刷新并缓存。
+
+业务代码（ViewModel / Repository / scheduler / data / domain / network）必须保留；新的任务可以重写 UI，但不要改掉调度语义。
+
+## 2. 当前架构分层
+
+```
+app/src/main/java/com/luxxcas/tickhub
+├── MainActivity.kt             单 Activity 宿主：NavDisplay + 单一 Scaffold + 玻璃顶/底栏 + backdrop 兄弟层
+├── ui/NavRoutes.kt             NavKey 路由定义
+├── ui/GlassBackdrop.kt         共享 LayerBackdrop 与 GlassCardSurface（玻璃卡片统一入口）
+├── ui/{Repos,Rules,History,Settings}Screen.kt
+│                               每页一个 PageController：UI 状态 + 顶栏 actions + 内容 composable
+├── ui/RuleEditScreen.kt        规则编辑子页（NavDisplay push）
+├── ui/LogScreen.kt             调试日志子页
+├── ui/MiuixWidgets.kt          薄适配层：震动、玻璃对话框、共享按钮样式
+├── ui/theme/Theme.kt           Miuix 官方配色/排版 + 全局震动路由
+├── scheduler/                  DispatchEngine / AlarmScheduler / Worker / 启动维护
+├── repository/                 规则、仓库、历史、节假日持久化
+└── domain/                     规则展开、节假日判断、纯函数
+```
+
+设计原则：
+
+1. **壳层只路由**：`MainScreen` 不持有四个页面的 UI 状态；状态与动作在各自的 `PageController`。
+2. **backdrop 只记录不透明兄弟层**：玻璃顶栏、底栏、卡片、弹窗都在记录区之外，避免自采样。
+3. **玻璃统一入口**：内容卡片一律用 `GlassCardSurface`，不要自己写半透明背景冒充材质。
+4. **Miuix 官方资源**：图标必须用 `MiuixIcons.Symbol.*`；排版用 `MiuixTheme.textStyles`；颜色用 `MiuixTheme.colorScheme`。
+5. **业务与 UI 分离**：调度、持久化、网络层不依赖 Compose UI。
+
+## 3. 关键功能代码入口
+
+| 功能 | 入口 |
+| --- | --- |
+| 登录 | `ui/LoginScreen.kt`, `ui/AuthViewModel.kt`, `network/GitHubApi.kt` |
+| 仓库扫描/纳管 | `ui/ReposScreen.kt`, `ui/RepoViewModel.kt`, `repository/AppRepository.kt` |
+| 规则编辑 | `ui/RuleEditScreen.kt`, `domain/RuleEngine.kt` |
+| 规则列表/触发 | `ui/RulesScreen.kt`, `scheduler/DispatchEngine.kt` |
+| 下次时间计算 | `scheduler/DispatchPolicy.kt`, `domain/RuleEngine.kt` |
+| 闹钟注册/自愈 | `scheduler/AlarmScheduler.kt`, `scheduler/StartupMaintenance.kt` |
+| 补跑上限 | `DispatchEngine.rescheduleFromNow` / `needsStuckReschedule` |
+| 节假日 | `repository/HolidayCalendar.kt`, `domain/HolidayRules.kt` |
+| 历史记录 | `ui/HistoryScreen.kt`, `repository/DispatchSnapshot.kt` |
+| 日志 | `ui/LogScreen.kt`, `util/AppLogger.kt` |
+
+特别注意：`DispatchPolicy.kt` 中曾有“补跑链达到上限后 `nextFireAt` 停在过去，后续永不触发”的 bug，已通过 `rescheduleFromNow / needsStuckReschedule` 修复并有单测。重写 UI 时不要破坏这条链路。
+
+## 4. 当前 UI 规范（Miuix 0.9.5-rc06）
+
+- 顶栏：`GlassTopAppBar`，`expandable = true`，`progressiveBlur = true`，共享 backdrop。
+- 底栏：`GlassNavigationBar`，`Modifier.padding(horizontal = 24.dp)`，rc06 自己处理底部 safe area。
+- 内容卡片：`GlassCardSurface`（`glassPanel + puredThinGlass + GlassEdgeStrokes + GlassShadows`）。
+- 行结构：`BasicComponent` / `ArrowPreference` / `SwitchPreference` / `CheckboxPreference`。
+- 分区标题：`SmallTitle`，`insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp)`，与 BasicComponent 行左边缘对齐。
+- 弹窗：`GlassDialog + GlassDialogButton`，由 `show` 驱动保留退场动画。
+- 选择态：顶栏 `MultiSelect` 官方图标进入；进入后 `SelectAll / Delete / Close1`；不使用右滑进入选择态。
+- 图标：`MiuixIcons.Symbol.*`；不要再用 `R.drawable` 或文字符号。
+- 排版：`defaultTextStyles()`，不做局部或全局缩放。
+
+## 5. 构建与验证
+
+本机可用构建环境（当时验证通过）：
+
+- JDK 21：`D:/VibeCoding/Vibe-WB/.local/jdk21/jdk-21.0.13.1+2`
+- Android SDK：`C:/Users/Lucas.Lu/.workbuddy/tools/android-sdk`
+- Gradle 命令示例：
+
+```bash
+export JAVA_HOME="D:/VibeCoding/Vibe-WB/.local/jdk21/jdk-21.0.13.1+2"
+export ANDROID_HOME="C:/Users/Lucas.Lu/.workbuddy/tools/android-sdk"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+cd projects/tickhub
+./gradlew :app:assembleRelease -PversionCode=1020007 -PversionName=1.2.0-beta7
+```
+
+正式签名使用环境变量 `KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD / KEYSTORE_TYPE`，不要硬编码到仓库。
+
+无线调试已验证可用；安装时用与线上一致的正式签名覆盖安装可保留数据。
+
+## 6. 已知取舍与未完成
+
+- 左滑删除仍保留为业务快捷操作；它不是 Miuix 官方组件，但用户已接受，且没有与选择态冲突。
+- 规则页在选择态会隐藏开关和“立即触发/编辑”，保证长标题不折行；退出选择态恢复。
+- `docs/TickHub-开发需求文档.md` 是产品需求源，UI 方案文档在工作区 `docs/` 下，未全部复制到本仓库；本文件是当前交接摘要。
+- 正式版尚未发布，当前只到 beta7。

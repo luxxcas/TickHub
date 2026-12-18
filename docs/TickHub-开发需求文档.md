@@ -1,12 +1,14 @@
-# TickHub 1.0.11 设计文档
+# TickHub 设计文档
+
+> UI 架构与当前实现状态请先阅读 [`UI-REFACTOR-HANDOFF.md`](UI-REFACTOR-HANDOFF.md)。本文描述产品功能与调度语义，不代表当前界面实现细节。
 
 | 项目 | 内容 |
 | --- | --- |
 | 项目 | TickHub，Android 端 GitHub Actions 定时任务调度中心 |
-| 版本 | 1.0.11 |
+| 版本 | 1.2.0-beta7（当前验证版本；本文功能语义持续有效） |
 | 仓库 | <https://github.com/luxxcas/TickHub> |
 | 包名 | `com.luxxcas.tickhub` |
-| 运行环境 | Android 8.0 / API 26 及以上 |
+| 运行环境 | Android 13 / API 33 及以上（Miuix 玻璃材质要求） |
 | 技术栈 | Kotlin、Jetpack Compose、DataStore、WorkManager、OkHttp、kotlinx.serialization |
 | 发布形态 | GitHub Actions 自动签名 APK，通过 Releases 分发 |
 | 测试 | JVM 单测，数量以实测为准，CI 全量执行 |

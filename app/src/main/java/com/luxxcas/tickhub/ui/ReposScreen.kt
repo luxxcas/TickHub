@@ -1,9 +1,13 @@
 package com.luxxcas.tickhub.ui
+/**
+ * Repository management screen and its PageController: scan, manage, select workflows and trigger runs.
+ */
 
 import com.luxxcas.tickhub.util.t
 import com.luxxcas.tickhub.util.tFormat
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,55 +17,172 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.luxxcas.tickhub.data.RepoItem
 import com.luxxcas.tickhub.data.ScanSnapshot
 import com.luxxcas.tickhub.data.WorkflowItem
 import com.luxxcas.tickhub.util.Haptics
 import sh.calvin.reorderable.ReorderableItem
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.PullToRefresh
-import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.MultiSelect
 import top.yukonga.miuix.kmp.icon.symbol.SelectAll
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+/** UI-only state hoisted to the main shell so the top bar and content share it. */
+class ReposScreenState {
+    var multiSelect by mutableStateOf(false)
+    var selectedRepoIds by mutableStateOf(setOf<Long>())
+    var expandedRepo by mutableStateOf<Long?>(null)
+    var confirmWf by mutableStateOf<Pair<String, WorkflowItem>?>(null)
+}
+
 @Composable
-fun ReposScreen(vm: RepoViewModel, bottomPadding: Dp = Dp.Unspecified) {
+fun rememberReposScreenState(): ReposScreenState = remember { ReposScreenState() }
+
+/**
+ * Page-level controller. UI state, top-bar actions and content stay together;
+ * the main shell only routes to them.
+ */
+class ReposPageController(val vm: RepoViewModel) {
+    val state = ReposScreenState()
+
+    fun resetTransientState() {
+        state.multiSelect = false
+        state.selectedRepoIds = emptySet()
+        state.expandedRepo = null
+        state.confirmWf = null
+    }
+
+    @Composable
+    fun TopBarActions() {
+        val snapshot by vm.snapshot.collectAsState(initial = ScanSnapshot())
+        ReposTopBarActions(
+            state = state,
+            repos = snapshot.repos,
+            onRemoveRepo = { vm.removeRepo(it) },
+        )
+    }
+
+    @Composable
+    fun Content(scrollBehavior: ScrollBehavior, contentPadding: PaddingValues) {
+        ReposScreen(
+            vm = vm,
+            state = state,
+            scrollBehavior = scrollBehavior,
+            contentPadding = contentPadding,
+        )
+    }
+}
+
+@Composable
+fun rememberReposPageController(vm: RepoViewModel): ReposPageController =
+    remember(vm) { ReposPageController(vm) }
+
+/** Top-bar actions belong to the page, but the glass bar itself lives in the single shell. */
+@Composable
+fun ReposTopBarActions(
+    state: ReposScreenState,
+    repos: List<RepoItem>,
+    onRemoveRepo: (Long) -> Unit,
+) {
     val context = LocalContext.current
-    val scrollBehavior = rememberCollapsingTopBar()
-    val effectiveBottomPadding = if (bottomPadding == Dp.Unspecified) 0.dp else bottomPadding
+    if (!state.multiSelect) {
+        IconButton(
+            onClick = {
+                Haptics.tick(context)
+                state.multiSelect = true
+                state.selectedRepoIds = emptySet()
+            },
+            enabled = repos.isNotEmpty(),
+        ) {
+            Icon(
+                imageVector = MiuixIcons.Symbol.MultiSelect.toImageVector(),
+                contentDescription = t("多选"),
+                modifier = Modifier.size(24.dp),
+                tint = MiuixTheme.colorScheme.onBackground,
+            )
+        }
+        return
+    }
+    IconButton(onClick = {
+        Haptics.tick(context)
+        state.selectedRepoIds = if (state.selectedRepoIds.size == repos.size) {
+            emptySet()
+        } else {
+            repos.map { it.id }.toSet()
+        }
+    }) {
+        Icon(
+            imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(),
+            contentDescription = t("全选"),
+            modifier = Modifier.size(24.dp),
+            tint = MiuixTheme.colorScheme.onBackground,
+        )
+    }
+    IconButton(onClick = {
+        Haptics.tick(context)
+        state.selectedRepoIds.forEach(onRemoveRepo)
+        state.selectedRepoIds = emptySet()
+        state.multiSelect = false
+    }) {
+        Icon(
+            imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
+            contentDescription = t("删除"),
+            modifier = Modifier.size(24.dp),
+            tint = MiuixTheme.colorScheme.onBackground,
+        )
+    }
+    IconButton(onClick = {
+        Haptics.tick(context)
+        state.multiSelect = false
+        state.selectedRepoIds = emptySet()
+    }) {
+        Icon(
+            imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
+            contentDescription = t("取消"),
+            modifier = Modifier.size(24.dp),
+            tint = MiuixTheme.colorScheme.onBackground,
+        )
+    }
+}
+
+@Composable
+fun ReposScreen(
+    vm: RepoViewModel,
+    state: ReposScreenState,
+    scrollBehavior: ScrollBehavior,
+    contentPadding: PaddingValues,
+) {
+    val context = LocalContext.current
     fun haptic() = Haptics.tick(context)
     val snapshot by vm.snapshot.collectAsState(initial = ScanSnapshot())
     val user by vm.loggedInUser.collectAsState(initial = null)
     val avatar by vm.avatarUrl.collectAsState(initial = null)
-    val state by vm.repo.collectAsState()
+    val repoState by vm.repo.collectAsState()
     val refreshing by vm.refreshing.collectAsState()
 
-    var multiSelect by remember { mutableStateOf(false) }
-    var selectedRepoIds by remember { mutableStateOf(setOf<Long>()) }
-    var expandedRepo by rememberSaveable { mutableStateOf<Long?>(null) }
-    var confirmWf by remember { mutableStateOf<Pair<String, WorkflowItem>?>(null) }
     val orders by vm.orders.collectAsState()
     val savedOrder = orders["repos"] ?: emptyList()
     var localOrder by remember(savedOrder) { mutableStateOf<List<String>?>(null) }
@@ -92,73 +213,29 @@ fun ReposScreen(vm: RepoViewModel, bottomPadding: Dp = Dp.Unspecified) {
         }
     }
 
-    confirmWf?.let { (fullName, wf) ->
-        ConfirmDialog(
-            title = t("确认立即触发"),
-            text = t("将立即触发工作流「") + wf.name + t("」，确定继续？"),
-            confirmLabel = t("确认触发"),
-            onConfirm = {
+    ConfirmDialog(
+        show = state.confirmWf != null,
+        title = t("确认立即触发"),
+        text = state.confirmWf?.let { (_, wf) ->
+            t("将立即触发工作流「") + wf.name + t("」，确定继续？")
+        } ?: "",
+        confirmLabel = t("确认触发"),
+        onConfirm = {
+            state.confirmWf?.let { (fullName, wf) ->
                 vm.triggerWorkflowNow(fullName, wf.id, wf.name)
-                confirmWf = null
-            },
-            onDismiss = { confirmWf = null },
-        )
-    }
-
-    Scaffold(
-        containerColor = MiuixTheme.colorScheme.background,
-        // The outer Scaffold already consumes system bars; avoid double insets.
-        contentWindowInsets = WindowInsets(0),
-        topBar = {
-            CollapsingTopBar(
-                title = t("仓库纳管"),
-                scrollBehavior = scrollBehavior,
-                actions = {
-                    if (multiSelect) {
-                        IconButton(onClick = {
-                            haptic()
-                            selectedRepoIds = if (selectedRepoIds.size == repos.size) emptySet() else repos.map { it.id }.toSet()
-                        }) {
-                            Icon(
-                                imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(),
-                                contentDescription = t("全选"),
-                                modifier = Modifier.size(24.dp),
-                                tint = MiuixTheme.colorScheme.onBackground,
-                            )
-                        }
-                        IconButton(onClick = {
-                            haptic()
-                            selectedRepoIds.forEach { vm.removeRepo(it) }
-                            selectedRepoIds = emptySet(); multiSelect = false
-                        }) {
-                            Icon(
-                                imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
-                                contentDescription = t("删除"),
-                                modifier = Modifier.size(24.dp),
-                                tint = MiuixTheme.colorScheme.onBackground,
-                            )
-                        }
-                        IconButton(onClick = { haptic(); multiSelect = false; selectedRepoIds = emptySet() }) {
-                            Icon(
-                                imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
-                                contentDescription = t("取消"),
-                                modifier = Modifier.size(24.dp),
-                                tint = MiuixTheme.colorScheme.onBackground,
-                            )
-                        }
-                    }
-                },
-            )
+            }
+            state.confirmWf = null
         },
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(bottom = effectiveBottomPadding)
-                .padding(horizontal = 12.dp),
-        ) {
-            PullToRefresh(isRefreshing = refreshing, onRefresh = { haptic(); vm.refreshProfile() }) {
+        onDismiss = { state.confirmWf = null },
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(contentPadding)
+            .padding(horizontal = 12.dp),
+    ) {
+        PullToRefresh(isRefreshing = refreshing, onRefresh = { haptic(); vm.refreshProfile() }) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
                     state = lazyListState,
@@ -171,37 +248,37 @@ fun ReposScreen(vm: RepoViewModel, bottomPadding: Dp = Dp.Unspecified) {
                         }
                         AppButton(
                             onClick = { vm.scanRepos() },
-                            enabled = !state.scanning,
+                            enabled = !repoState.scanning,
                             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                             colors = ButtonDefaults.buttonColorsPrimary(),
                         ) {
                             Text(t("扫描仓库与工作流"))
-                            if (state.scanning) {
+                            if (repoState.scanning) {
                                 Spacer(Modifier.padding(4.dp))
                                 CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                             }
                         }
-                        state.message?.let {
+                        repoState.message?.let {
                             Text(
                                 t(it),
                                 style = MiuixTheme.textStyles.footnote1,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
                         }
-                        state.messageKey?.let { k ->
+                        repoState.messageKey?.let { k ->
                             Text(
-                                tFormat(k, state.messageArgs),
+                                tFormat(k, repoState.messageArgs),
                                 style = MiuixTheme.textStyles.footnote1,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
                         }
-                        state.errorKey?.let {
+                        repoState.errorKey?.let {
                             Text(
-                                tFormat(it, state.errorArgs),
+                                tFormat(it, repoState.errorArgs),
                                 style = MiuixTheme.textStyles.body2,
                                 color = MiuixTheme.colorScheme.error,
                             )
-                        } ?: state.error?.let {
+                        } ?: repoState.error?.let {
                             Text(
                                 t(it),
                                 style = MiuixTheme.textStyles.body2,
@@ -223,20 +300,20 @@ fun ReposScreen(vm: RepoViewModel, bottomPadding: Dp = Dp.Unspecified) {
                                 modifier = Modifier.fillMaxWidth(),
                                 onDelete = { vm.removeRepo(repo.id) },
                                 onClick = {
-                                    if (!multiSelect) {
-                                        expandedRepo = if (expandedRepo == repo.id) null else repo.id
+                                    if (!state.multiSelect) {
+                                        state.expandedRepo = if (state.expandedRepo == repo.id) null else repo.id
                                         haptic()
                                     } else {
                                         haptic()
-                                        selectedRepoIds = if (selectedRepoIds.contains(repo.id)) selectedRepoIds - repo.id else selectedRepoIds + repo.id
+                                        state.selectedRepoIds = if (state.selectedRepoIds.contains(repo.id)) state.selectedRepoIds - repo.id else state.selectedRepoIds + repo.id
                                     }
                                 },
                                 onSelect = { sel ->
-                                    multiSelect = true
-                                    selectedRepoIds = if (sel) selectedRepoIds + repo.id else selectedRepoIds - repo.id
+                                    state.multiSelect = true
+                                    state.selectedRepoIds = if (sel) state.selectedRepoIds + repo.id else state.selectedRepoIds - repo.id
                                 },
-                                selected = selectedRepoIds.contains(repo.id),
-                                autoSelected = multiSelect && selectedRepoIds.contains(repo.id),
+                                selected = state.selectedRepoIds.contains(repo.id),
+                                selectionMode = state.multiSelect,
                                 dragging = isDragging,
                                 dragHandle = with(this) {
                                     Modifier.longPressDraggableHandle(
@@ -250,11 +327,11 @@ fun ReposScreen(vm: RepoViewModel, bottomPadding: Dp = Dp.Unspecified) {
                                         private = repo.private,
                                         managed = repo.managed,
                                         workflows = wfs,
-                                        expanded = expandedRepo == repo.id,
+                                        expanded = state.expandedRepo == repo.id,
                                         selectedIds = wfs.filter { it.selected }.map { it.id }.toSet(),
                                         onManagedChange = { vm.toggleManaged(repo.id, it) },
                                         onWorkflowToggle = { id, checked -> vm.toggleWorkflow(id, checked) },
-                                        onTriggerWorkflow = { wf -> confirmWf = repo.fullName to wf },
+                                        onTriggerWorkflow = { wf -> state.confirmWf = repo.fullName to wf },
                                     )
                                 },
                             )
@@ -263,7 +340,6 @@ fun ReposScreen(vm: RepoViewModel, bottomPadding: Dp = Dp.Unspecified) {
                 }
             }
         }
-    }
 }
 
 @Composable
@@ -278,41 +354,50 @@ private fun RepoCardContent(
     onWorkflowToggle: (Long, Boolean) -> Unit,
     onTriggerWorkflow: (WorkflowItem) -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 18.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(repoName, style = MiuixTheme.textStyles.headline1)
-                Text(
-                    "${if (private) t("私有") else t("公开")} · ${selectedIds.size}/${workflows.size}" + t(" 工作流"),
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
-            }
-            Spacer(Modifier.padding(12.dp))
-            Text(t("纳管"), style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-            Spacer(Modifier.padding(4.dp))
+    BasicComponent(
+        modifier = Modifier.fillMaxWidth(),
+        title = repoName,
+        summary = "${if (private) t("私有") else t("公开")} · ${selectedIds.size}/${workflows.size}" + t(" 工作流"),
+        endActions = {
+            Text(
+                t("纳管"),
+                style = MiuixTheme.textStyles.footnote2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.padding(end = 6.dp),
+            )
             AppSwitch(
                 checked = managed,
-                onCheckedChange = { onManagedChange(it) },
+                onCheckedChange = onManagedChange,
                 description = t("纳管"),
             )
-        }
-        if (expanded) {
-            Spacer(Modifier.height(8.dp))
-            workflows.forEach { wf ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 6.dp)) {
-                    AppCheckbox(
-                        checked = selectedIds.contains(wf.id),
-                        onCheckedChange = { onWorkflowToggle(wf.id, it) },
-                    )
-                    Spacer(Modifier.padding(horizontal = 8.dp))
-                    Text(wf.name, style = MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))
-                    ActionText(
-                        text = t("立即触发"),
-                        onClick = { onTriggerWorkflow(wf) },
-                    )
+        },
+        bottomAction = if (expanded) {
+            {
+                Column {
+                    Spacer(Modifier.height(4.dp))
+                    workflows.forEach { wf ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(vertical = 6.dp),
+                        ) {
+                            AppCheckbox(
+                                checked = selectedIds.contains(wf.id),
+                                onCheckedChange = { onWorkflowToggle(wf.id, it) },
+                            )
+                            Spacer(Modifier.padding(horizontal = 8.dp))
+                            Text(
+                                wf.name,
+                                style = MiuixTheme.textStyles.body2,
+                                modifier = Modifier.weight(1f),
+                            )
+                            ActionText(
+                                text = t("立即触发"),
+                                onClick = { onTriggerWorkflow(wf) },
+                            )
+                        }
+                    }
                 }
             }
-        }
-    }
+        } else null,
+    )
 }

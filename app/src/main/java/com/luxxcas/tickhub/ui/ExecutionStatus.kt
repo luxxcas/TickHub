@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub.ui
+/**
+ * Live execution status presentation for rules and history (elapsed time and running indicator).
+ */
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer

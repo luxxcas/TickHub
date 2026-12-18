@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub.util
+/**
+ * File-backed debug logger used by the in-app log viewer and export action.
+ */
 
 import android.content.Context
 import android.util.Log

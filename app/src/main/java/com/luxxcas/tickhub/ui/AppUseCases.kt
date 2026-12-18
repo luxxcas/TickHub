@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub.ui
+/**
+ * Thin application-level use cases shared by view models; keeps screen logic out of repositories.
+ */
 
 import android.app.Application
 import androidx.work.WorkManager

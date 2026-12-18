@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub.ui
+/**
+ * Device-flow authentication state: starts polling, stores the token and exposes login progress to the UI.
+ */
 import com.luxxcas.tickhub.di.AppGraph
 
 import android.app.Application

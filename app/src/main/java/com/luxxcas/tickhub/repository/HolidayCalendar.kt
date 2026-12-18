@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub.repository
+/**
+ * China statutory holiday calendar. Fetches/caches yearly holiday and makeup-workday data used by holiday rule types.
+ */
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit

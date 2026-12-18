@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub.di
+/**
+ * Manual dependency graph. Single source of truth for repositories, schedulers and view-model services; deliberately lightweight, no DI framework.
+ */
 
 import android.app.Application
 import com.luxxcas.tickhub.ui.AppUseCases

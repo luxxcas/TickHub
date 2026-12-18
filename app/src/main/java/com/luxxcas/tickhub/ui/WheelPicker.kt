@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub.ui
+/**
+ * Custom wheel picker used by legacy dialogs; renders values with Miuix text roles.
+ */
 
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Box

@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub.ui
+/**
+ * Avatar loading/caching composable with a deterministic initial-letter fallback.
+ */
 
 import com.luxxcas.tickhub.util.t
 

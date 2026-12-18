@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub.scheduler
+/**
+ * Core scheduling engine. Computes next fire times, applies holiday policies, performs bounded catch-up and persists dispatch transitions.
+ */
 
 import android.content.Context
 import android.net.ConnectivityManager

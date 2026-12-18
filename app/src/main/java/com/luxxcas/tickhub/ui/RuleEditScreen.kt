@@ -1,13 +1,15 @@
 package com.luxxcas.tickhub.ui
+/**
+ * Rule editor: grouped workflow/time/cycle/drift preferences with validation and navigation back.
+ */
 
 import android.widget.Toast
 import com.luxxcas.tickhub.util.t
 import com.luxxcas.tickhub.util.tFormat
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +22,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Card
@@ -29,6 +32,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Next
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
@@ -38,6 +42,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.unit.dp
@@ -59,7 +65,8 @@ fun RuleEditScreen(
     repoNames: Map<Long, String>,
     existing: Rule?,
     onSave: (List<Rule>) -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    onBack: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var selectedIds by remember {
@@ -102,25 +109,47 @@ fun RuleEditScreen(
     @Composable
     fun repoLabel(id: Long) = (repoNames[id] ?: "${t("仓库 ")}$id").split("/").lastOrNull() ?: "${t("仓库 ")}$id"
 
-    // Fixed left-aligned title: a plain Text above the scroll area, so it
-    // stays put while content scrolls (SmallTopAppBar centers its title).
-    Box(modifier = Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background)) {
+    top.yukonga.miuix.kmp.basic.Scaffold(
+        containerColor = MiuixTheme.colorScheme.background,
+        topBar = {
+            top.yukonga.miuix.kmp.basic.SmallTopAppBar(
+                title = if (existing == null) t("新建触发规则") else t("编辑触发规则"),
+                color = MiuixTheme.colorScheme.background,
+                navigationIcon = {
+                    if (onBack != null) {
+                        top.yukonga.miuix.kmp.basic.IconButton(
+                            onClick = onBack,
+                            modifier = Modifier.semantics { contentDescription = com.luxxcas.tickhub.util.L10n.tNow("返回") },
+                        ) {
+                            top.yukonga.miuix.kmp.basic.Icon(
+                                imageVector = top.yukonga.miuix.kmp.icon.MiuixIcons.Symbol.Back.toImageVector(),
+                                contentDescription = null,
+                            )
+                        }
+                    }
+                },
+            )
+        },
+    ) { editPadding ->
+        val fallbackBackdrop = rememberAppGlassBackdrop()
+    val backdrop = LocalGlassBackdrop.current ?: fallbackBackdrop
+        Box(Modifier.fillMaxSize().padding(editPadding)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .layerBackdrop(backdrop)
+                .background(MiuixTheme.colorScheme.surface),
+        )
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars)
                 .padding(horizontal = 16.dp)
-                .padding(bottom = 120.dp),
+                .padding(bottom = 24.dp),
         ) {
-        Text(
-            if (existing == null) t("新建触发规则") else t("编辑触发规则"),
-            style = MiuixTheme.textStyles.title2,
-            modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
-        )
         // ① Workflow selection — collapsible repo rows with the ^v affordance.
         SmallTitle(text = t("① 选择仓库 / 工作流"), insideMargin = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp))
-        Card(modifier = Modifier.fillMaxWidth()) {
+        GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
             if (grouped.isEmpty()) {
                 Text(
                     t("还没有纳管的工作流，请先在「仓库」页勾选"),
@@ -170,7 +199,7 @@ fun RuleEditScreen(
 
         // ② Trigger times — each slot is a row with a value and a right arrow.
         SmallTitle(text = t("② 触发时间"), insideMargin = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp))
-        Card(modifier = Modifier.fillMaxWidth()) {
+        GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
             timeSlots.forEachIndexed { idx, slot ->
                 // BasicComponent keeps the Miuix look; combinedClickable adds
                 // long-press-to-delete, which miuix components don't expose.
@@ -216,7 +245,7 @@ fun RuleEditScreen(
 
         // ③ Repeat pattern — dropdown value rows with the ^v affordance.
         SmallTitle(text = t("③ 重复周期"), insideMargin = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp))
-        Card(modifier = Modifier.fillMaxWidth()) {
+        GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
             val repeatTypes = RuleType.entries.filter { it != RuleType.WEEKDAYS }
             val repeatLabels = repeatTypes.map { t(RULE_TYPE_LABELS[it] ?: it.name) }
             WindowDropdownPreference(
@@ -280,7 +309,7 @@ fun RuleEditScreen(
 
         // ④ Random drift — dropdown value row with the ^v affordance.
         SmallTitle(text = t("④ 随机漂移"), insideMargin = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp))
-        Card(modifier = Modifier.fillMaxWidth()) {
+        GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
             val driftOptions = listOf(0, 10, 30, 60)
             val driftLabels = driftOptions.map { if (it == 0) t("不漂移") else "$it" + t("分") }
             WindowDropdownPreference(
@@ -367,6 +396,7 @@ fun RuleEditScreen(
         ) { Text(t("保存")) }
             Spacer(Modifier.width(16.dp))
             AppButton(onClick = onCancel, modifier = Modifier.weight(1f)) { Text(t("取消")) }
+        }
         }
         }
     }

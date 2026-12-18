@@ -3,7 +3,7 @@
 [![CI](https://github.com/luxxcas/TickHub/actions/workflows/build-release.yml/badge.svg)](https://github.com/luxxcas/TickHub/actions/workflows/build-release.yml)
 [![Release](https://img.shields.io/github/v/release/luxxcas/TickHub)](https://github.com/luxxcas/TickHub/releases)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Android%208%2B-green.svg)](#quick-start)
+[![Platform](https://img.shields.io/badge/platform-Android%2013%2B-green.svg)](#quick-start)
 
 [English](README_EN.md) · 简体中文
 
@@ -47,7 +47,7 @@ on:
 
 ### 2. 安装
 
-从 [Releases](https://github.com/luxxcas/TickHub/releases) 下载最新 APK，需要 Android 8.0 以上。
+从 [Releases](https://github.com/luxxcas/TickHub/releases) 下载最新 APK，需要 Android 13 以上。
 
 > 1.0.11 更换过签名：从 1.0.10 或更早版本升级请先卸载旧版本；1.0.11 及之后可直接覆盖安装。卸载会清空本地规则和登录态。
 
@@ -98,7 +98,7 @@ flowchart LR
 
 ## 适用边界
 
-- 需要一台 Android 8.0+ 设备，并允许精确闹钟和后台运行。
+- 需要一台 Android 13+ 设备，并允许精确闹钟和后台运行。
 - 数据只保存在本机，不提供云同步；卸载会清空本地规则与登录态。
 - 任务本身仍然运行在 GitHub Actions 上；TickHub 只负责按时触发和追踪。
 - 对秒级精度、服务端高可用有硬要求的场景，仍应使用 GitHub 原生 `on.schedule` 或自有调度服务。

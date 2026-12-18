@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub.network
+/**
+ * GitHub REST client: token-authenticated workflow discovery, manual dispatch and run-status polling.
+ */
 
 import com.luxxcas.tickhub.data.ErrorBody
 import com.luxxcas.tickhub.BuildConfig

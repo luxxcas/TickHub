@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub.ui
+/**
+ * GitHub Device Flow screen. Uses glass cards over a dedicated backdrop layer and safe-area-aware scrolling.
+ */
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -7,16 +10,23 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -34,6 +44,7 @@ import com.luxxcas.tickhub.util.L10n
 import com.luxxcas.tickhub.util.t
 import com.luxxcas.tickhub.util.tFormat
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
@@ -44,8 +55,21 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun LoginScreen(state: LoginUiState, vm: AuthViewModel, configured: Boolean) {
     val context = LocalContext.current
     val lang by L10n.lang.collectAsState()
+    val fallbackBackdrop = rememberAppGlassBackdrop()
+    val backdrop = LocalGlassBackdrop.current ?: fallbackBackdrop
+    Box(Modifier.fillMaxSize().background(MiuixTheme.colorScheme.surface)) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .layerBackdrop(backdrop)
+            .background(MiuixTheme.colorScheme.surface),
+    )
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()),
+        modifier = Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
+            .padding(24.dp)
+            .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -103,7 +127,7 @@ fun LoginScreen(state: LoginUiState, vm: AuthViewModel, configured: Boolean) {
             }
         } else if (state.userCode != null) {
             val code = state.userCode!!
-            Card(modifier = Modifier.fillMaxWidth()) {
+            GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(t("在浏览器输入此设备码"), style = MiuixTheme.textStyles.headline1)
                     Spacer(Modifier.height(12.dp))
@@ -198,6 +222,7 @@ fun LoginScreen(state: LoginUiState, vm: AuthViewModel, configured: Boolean) {
                 Text(if (state.loading) t("正在请求设备码…") else t("用 GitHub 登录"))
             }
         }
+    }
     }
 }
 

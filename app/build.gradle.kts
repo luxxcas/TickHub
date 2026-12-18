@@ -87,9 +87,11 @@ android {
         }
     }
 
+    // miuix-nav ships JVM 21 bytecode. AGP 9 built-in Kotlin derives the
+    // Kotlin jvmTarget from this Java target, so this is the single source.
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
     buildFeatures {
         compose = true
@@ -136,6 +138,10 @@ dependencies {
     implementation(libs.miuix.ui)
     implementation(libs.miuix.icons.symbol)
     implementation(libs.miuix.preference)
+    // Glass material (HyperOS liquid glass). Degrades to opaque below API 33.
+    implementation(libs.miuix.glass)
+    implementation(libs.miuix.blur)
+    implementation(libs.miuix.nav)
     implementation(libs.reorderable)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.security.crypto)

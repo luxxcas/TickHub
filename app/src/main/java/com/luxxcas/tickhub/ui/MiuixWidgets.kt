@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub.ui
+/**
+ * Thin adapters around Miuix primitives: app-wide haptics, official glass dialogs and shared button/checkbox styles.
+ */
 
 import com.luxxcas.tickhub.util.t
 
@@ -29,9 +32,10 @@ import top.yukonga.miuix.kmp.basic.SwitchColors
 import top.yukonga.miuix.kmp.basic.SwitchDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 
 /**
  * Thin adapters around Miuix components: TickHub only adds its app-wide haptic
@@ -193,9 +197,10 @@ fun ActionText(
     )
 }
 
-/** Miuix window-level confirmation dialog. */
+/** Miuix glass confirmation dialog. */
 @Composable
 fun ConfirmDialog(
+    show: Boolean,
     title: String,
     text: String,
     onConfirm: () -> Unit,
@@ -203,41 +208,32 @@ fun ConfirmDialog(
     confirmLabel: String = t("确定"),
     danger: Boolean = false,
 ) {
-    WindowDialog(
-        show = true,
+    GlassDialog(
+        show = show,
+        onDismissRequest = onDismiss,
+        backdrop = LocalGlassBackdrop.current,
         title = title,
         summary = text,
-        onDismissRequest = onDismiss,
     ) {
-        val dismiss = LocalDismissState.current
-        val scheme = MiuixTheme.colorScheme
-        Row(modifier = Modifier.fillMaxWidth()) {
-            AppTextButton(
-                text = t("取消"),
-                onClick = { dismiss?.invoke(); onDismiss() },
+        Row {
+            GlassDialogButton(
+                onClick = onDismiss,
                 modifier = Modifier.weight(1f),
-            )
+            ) { Text(t("取消"), style = MiuixTheme.textStyles.button) }
             Spacer(Modifier.width(12.dp))
-            AppTextButton(
-                text = confirmLabel,
-                onClick = { dismiss?.invoke(); onConfirm() },
+            GlassDialogButton(
+                onClick = { onDismiss(); onConfirm() },
                 modifier = Modifier.weight(1f),
-                colors = if (danger) {
-                    ButtonDefaults.textButtonColorsPrimary(
-                        color = scheme.error,
-                        textColor = scheme.onError,
-                    )
-                } else {
-                    ButtonDefaults.textButtonColorsPrimary()
-                },
-            )
+                role = if (danger) GlassDialogButtonRole.Destructive else GlassDialogButtonRole.Primary,
+            ) { Text(confirmLabel, style = MiuixTheme.textStyles.button) }
         }
     }
 }
 
-/** Miuix window-level informational dialog (used for release notes). */
+/** Miuix glass informational dialog (release notes). */
 @Composable
 fun MessageDialog(
+    show: Boolean,
     title: String,
     text: String,
     onDismiss: () -> Unit,
@@ -245,35 +241,32 @@ fun MessageDialog(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
-    WindowDialog(
-        show = true,
+    GlassDialog(
+        show = show,
+        onDismissRequest = onDismiss,
+        backdrop = LocalGlassBackdrop.current,
         title = title,
         summary = text,
-        onDismissRequest = onDismiss,
     ) {
-        val dismiss = LocalDismissState.current
         if (actionLabel != null && onAction != null) {
             Row(modifier = Modifier.fillMaxWidth()) {
-                AppTextButton(
-                    text = confirmLabel,
-                    onClick = { dismiss?.invoke(); onDismiss() },
+                GlassDialogButton(
+                    onClick = onDismiss,
                     modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.padding(12.dp))
-                AppTextButton(
-                    text = actionLabel,
-                    onClick = { dismiss?.invoke(); onAction() },
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                ) { Text(confirmLabel, style = MiuixTheme.textStyles.button) }
+                Spacer(Modifier.width(12.dp))
+                GlassDialogButton(
+                    onClick = { onDismiss(); onAction() },
                     modifier = Modifier.weight(1f),
-                )
+                    role = GlassDialogButtonRole.Primary,
+                ) { Text(actionLabel, style = MiuixTheme.textStyles.button) }
             }
         } else {
-            AppTextButton(
-                text = confirmLabel,
-                onClick = { dismiss?.invoke(); onDismiss() },
-                colors = ButtonDefaults.textButtonColorsPrimary(),
+            GlassDialogButton(
+                onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth(),
-            )
+                role = GlassDialogButtonRole.Primary,
+            ) { Text(confirmLabel, style = MiuixTheme.textStyles.button) }
         }
     }
 }

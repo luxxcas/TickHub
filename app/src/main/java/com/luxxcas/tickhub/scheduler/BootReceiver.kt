@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub.scheduler
+/**
+ * Boot-time hook. Triggers startup maintenance so alarms and missed dispatches are restored after reboot.
+ */
 
 import android.content.BroadcastReceiver
 import android.content.Context

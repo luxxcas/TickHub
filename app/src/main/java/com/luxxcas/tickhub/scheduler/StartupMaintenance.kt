@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub.scheduler
+/**
+ * Startup/maintenance entry point: reconciles alarms, repairs stranded schedules and refreshes annual holiday data.
+ */
 
 import android.app.Application
 import com.luxxcas.tickhub.data.RuleStatus

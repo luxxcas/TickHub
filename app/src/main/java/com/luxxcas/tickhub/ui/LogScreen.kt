@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub.ui
+/**
+ * Read-only debug log viewer with refresh/copy/share actions and an official Miuix back icon.
+ */
 
 import com.luxxcas.tickhub.util.t
 
@@ -16,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -38,10 +42,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -67,7 +75,14 @@ fun LogScreen(onBack: (() -> Unit)? = null) {
                         IconButton(
                             onClick = onBack,
                             modifier = Modifier.semantics { contentDescription = L10n.tNow("返回") },
-                        ) { Text("←", style = MiuixTheme.textStyles.title2) }
+                        ) {
+                            Icon(
+                                imageVector = MiuixIcons.Symbol.Back.toImageVector(),
+                                contentDescription = L10n.tNow("返回"),
+                                modifier = Modifier.size(24.dp),
+                                tint = MiuixTheme.colorScheme.onBackground,
+                            )
+                        }
                     }
                 },
             )

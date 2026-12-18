@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub.ui
+/**
+ * Rule CRUD and ordering state; bridges rule UI to the scheduling engine.
+ */
 import com.luxxcas.tickhub.di.AppGraph
 
 import android.app.Application

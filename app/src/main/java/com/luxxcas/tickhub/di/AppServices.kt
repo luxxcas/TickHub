@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub.di
+/**
+ * Service locator facade used by Android receivers/workers that cannot participate in Compose view-model scoping.
+ */
 
 import android.app.Application
 import com.luxxcas.tickhub.data.TokenStore

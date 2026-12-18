@@ -1,7 +1,7 @@
 package com.luxxcas.tickhub.ui
-import com.luxxcas.tickhub.di.AppGraph
-
-import com.luxxcas.tickhub.util.t
+/**
+ * Single-Activity host. Owns NavDisplay, the single Miuix Scaffold, glass bars and routing to page controllers.
+ */
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -13,8 +13,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -25,18 +28,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.luxxcas.tickhub.R
+import com.luxxcas.tickhub.data.Rule
+import com.luxxcas.tickhub.util.t
 import com.luxxcas.tickhub.ui.theme.TickHubTheme
-import top.yukonga.miuix.kmp.basic.NavigationBar
-import top.yukonga.miuix.kmp.basic.NavigationBarDefaults
-import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Folder
+import top.yukonga.miuix.kmp.icon.symbol.Recent
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Timer
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationItem
+import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
+import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
+import top.yukonga.miuix.kmp.nav.transition.NavTransitions
+import top.yukonga.miuix.kmp.nav.core.NavDisplay
+import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 class MainActivity : ComponentActivity() {
@@ -71,8 +85,6 @@ private fun TickHubApp() {
     val loginState by authVm.login.collectAsState()
     val themeMode by authVm.themeMode.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
-    var tab by rememberSaveable { mutableIntStateOf(0) }
-    var showLogs by rememberSaveable { mutableStateOf(false) }
 
     val darkTheme = when (themeMode) {
         0 -> false
@@ -111,63 +123,216 @@ private fun TickHubApp() {
             if (loginState.isLoggedIn) settingsVm.onAppReady()
         }
 
-        if (!loginState.isLoggedIn) {
-            LoginScreen(state = loginState, vm = authVm, configured = authVm.clientConfigured())
-            return@TickHubTheme
+        // Navigation stack: the single source of truth for which screen is shown.
+        // Login / Main / RuleEdit / LogViewer are real destinations with back
+        // stack, predictive back and state restoration — no Boolean switching.
+        val backStack = rememberNavBackStack<Route>(Route.Login)
+        LaunchedEffect(loginState.isLoggedIn) {
+            if (loginState.isLoggedIn && backStack.firstOrNull() == Route.Login) {
+                backStack.clear()
+                backStack.add(Route.Main)
+            } else if (!loginState.isLoggedIn && backStack.firstOrNull() != Route.Login) {
+                backStack.clear()
+                backStack.add(Route.Login)
+            }
         }
 
-        // NavigationBar lives in the Scaffold bottomBar so the system measures
-        // its real height (item height + gesture-bar inset + display cutout) on
-        // every device. Screens receive the measured bottom padding instead of
-        // hard-coding a fixed dp value that only fits one screen size.
-        Scaffold(
-            containerColor = MiuixTheme.colorScheme.background,
-            bottomBar = {
-                if (!showLogs) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(MiuixTheme.colorScheme.surface)
-                    ) {
-                        NavigationBar(color = MiuixTheme.colorScheme.surface) {
-                            val labels = listOf(t("仓库"), t("规则"), t("历史"), t("设置"))
-                            val icons = listOf(
-                                R.drawable.ic_folder_outlined,
-                                R.drawable.ic_alarm_outlined,
-                                R.drawable.ic_history_outlined,
-                                R.drawable.ic_settings_outlined,
-                            )
-                            val itemColors = NavigationBarDefaults.navigationBarItemColors(
-                                selectedContentColor = MiuixTheme.colorScheme.primary,
-                            )
-                            labels.forEachIndexed { index, label ->
-                                NavigationBarItem(
-                                    selected = tab == index,
-                                    onClick = {
-                                        tab = index
-                                        com.luxxcas.tickhub.util.Haptics.tick(context)
-                                    },
-                                    icon = ImageVector.vectorResource(icons[index]),
-                                    label = label,
-                                    colors = itemColors,
-                                )
-                            }
-                        }
-                    }
+        val glassBackdrop = rememberAppGlassBackdrop()
+        CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop) {
+            NavDisplay(
+                backStack = backStack,
+                onBack = { backStack.removeLastOrNull() },
+                transition = NavTransitions.MiuixDefault,
+                effects = NavDisplayEffects(),
+            ) {
+                entry<Route.Login> {
+                    LoginScreen(state = loginState, vm = authVm, configured = authVm.clientConfigured())
                 }
-            },
-        ) { outerPadding ->
-            val bottomPadding = outerPadding.calculateBottomPadding()
-            if (showLogs) {
-                LogScreen(onBack = { showLogs = false })
-            } else {
-                when (tab) {
-                    0 -> ReposScreen(repoVm, bottomPadding)
-                    1 -> RulesScreen(ruleVm, bottomPadding)
-                    2 -> HistoryScreen(historyVm, bottomPadding)
-                    3 -> SettingsScreen(settingsVm, bottomPadding, onOpenLogs = { showLogs = true })
+                entry<Route.Main> {
+                    MainScreen(
+                        repoVm = repoVm,
+                        ruleVm = ruleVm,
+                        historyVm = historyVm,
+                        settingsVm = settingsVm,
+                        backdrop = glassBackdrop,
+                        onCreateRule = { backStack.add(Route.RuleEditNew) },
+                        onEditRule = { backStack.add(Route.RuleEdit(it)) },
+                        onOpenLogs = { backStack.add(Route.LogViewer) },
+                    )
+                }
+                entry<Route.RuleEditNew>(swipeDismiss = NavSwipeDirection.LeftToRight) {
+                    RuleEditHost(
+                        vm = ruleVm,
+                        repoVm = repoVm,
+                        existing = null,
+                        onDone = { backStack.removeLastOrNull() },
+                    )
+                }
+                entry<Route.RuleEdit>(swipeDismiss = NavSwipeDirection.LeftToRight) { route ->
+                    RuleEditHost(
+                        vm = ruleVm,
+                        repoVm = repoVm,
+                        existing = route.rule,
+                        onDone = { backStack.removeLastOrNull() },
+                    )
+                }
+                entry<Route.LogViewer>(swipeDismiss = NavSwipeDirection.LeftToRight) {
+                    LogScreen(onBack = { backStack.removeLastOrNull() })
                 }
             }
         }
     }
+}
+
+/** Official floating-bar inset: keeps the capsule clear of rounded-screen corners. */
+private val NavigationHorizontalInset = 24.dp
+
+/**
+ * Main shell: ONE Scaffold owns the glass top bar and bottom bar. Content pages
+ * are pure content, so the backdrop records only opaque pages and never samples
+ * the glass surfaces themselves.
+ */
+@Composable
+private fun MainScreen(
+    repoVm: RepoViewModel,
+    ruleVm: RuleViewModel,
+    historyVm: HistoryViewModel,
+    settingsVm: SettingsViewModel,
+    backdrop: top.yukonga.miuix.kmp.blur.LayerBackdrop,
+    onCreateRule: () -> Unit,
+    onEditRule: (Rule) -> Unit,
+    onOpenLogs: () -> Unit,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // Tabs are switched by navigation clicks, not horizontal swipes: the
+    // Repos/Rules cards own horizontal drag gestures for swipe-to-delete.
+    var currentPage by rememberSaveable { mutableIntStateOf(0) }
+    // One scroll behavior per page: switching tabs must not inherit the
+    // previous page's collapsed/overscroll state.
+    val reposScrollBehavior = rememberCollapsingTopBar()
+    val rulesScrollBehavior = rememberCollapsingTopBar()
+    val historyScrollBehavior = rememberCollapsingTopBar()
+    val settingsScrollBehavior = rememberCollapsingTopBar()
+    // The shell already applies Scaffold insets to the backdrop box; pages only
+    // add their own horizontal gutters and internal spacing.
+    val noPagePadding = PaddingValues(0.dp)
+
+    // Shell only routes. Each page controller owns its UI state, top-bar
+    // actions and content — no god-shell state, no scattered top-bar helpers.
+    val reposPage = rememberReposPageController(repoVm)
+    val rulesPage = rememberRulesPageController(ruleVm, repoVm).also { it.onCreateRule = onCreateRule }
+    val historyPage = rememberHistoryPageController(historyVm)
+    val settingsPage = rememberSettingsPageController(settingsVm).also { it.onOpenLogs = onOpenLogs }
+
+    val labels = listOf(t("仓库"), t("规则"), t("历史"), t("设置"))
+    val icons = listOf(
+        MiuixIcons.Symbol.Folder.toImageVector(),
+        MiuixIcons.Symbol.Timer.toImageVector(),
+        MiuixIcons.Symbol.Recent.toImageVector(),
+        MiuixIcons.Symbol.Settings.toImageVector(),
+    )
+    val navItems = labels.mapIndexed { index, label ->
+        GlassNavigationItem(
+            icon = icons[index],
+            label = label,
+            contentDescription = label,
+        )
+    }
+
+    Scaffold(
+        containerColor = MiuixTheme.colorScheme.background,
+        topBar = {
+            when (currentPage) {
+                0 -> CollapsingTopBar(
+                    title = t("仓库纳管"),
+                    scrollBehavior = reposScrollBehavior,
+                    actions = { reposPage.TopBarActions() },
+                )
+                1 -> CollapsingTopBar(
+                    title = t("触发规则"),
+                    scrollBehavior = rulesScrollBehavior,
+                    actions = { rulesPage.TopBarActions() },
+                )
+                2 -> CollapsingTopBar(
+                    title = t("触发历史"),
+                    scrollBehavior = historyScrollBehavior,
+                    actions = { historyPage.TopBarActions() },
+                )
+                else -> CollapsingTopBar(
+                    title = t("设置"),
+                    scrollBehavior = settingsScrollBehavior,
+                    actions = { settingsPage.TopBarActions() },
+                )
+            }
+        },
+        bottomBar = {
+            GlassNavigationBar(
+                items = navItems,
+                selectedIndex = currentPage,
+                onSelect = { index ->
+                    if (index != currentPage) {
+                        // Match the old page-scoped state lifetime: leaving a page
+                        // drops its transient selection, not its domain data.
+                        reposPage.resetTransientState()
+                        rulesPage.resetTransientState()
+                        historyPage.resetTransientState()
+                        settingsPage.resetTransientState()
+                        currentPage = index
+                    }
+                    com.luxxcas.tickhub.util.Haptics.tick(context)
+                },
+                backdrop = backdrop,
+                // Miuix official floating-bar usage: 24.dp keeps the capsule
+                // away from the display corners. rc06 owns the bottom safe area.
+                modifier = Modifier.padding(horizontal = NavigationHorizontalInset),
+            )
+        },
+    ) { contentPadding ->
+        // The backdrop records ONLY the opaque background. Glass cards are
+        // drawn by pages in a sibling layer, so they never sample themselves.
+        Box(Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .layerBackdrop(backdrop)
+                    .background(MiuixTheme.colorScheme.surface),
+            )
+            Box(Modifier.fillMaxSize().padding(contentPadding)) {
+                when (currentPage) {
+                0 -> reposPage.Content(reposScrollBehavior, noPagePadding)
+                1 -> rulesPage.Content(rulesScrollBehavior, noPagePadding, onEditRule)
+                2 -> historyPage.Content(historyScrollBehavior, noPagePadding)
+                3 -> settingsPage.Content(settingsScrollBehavior, noPagePadding)
+            }
+        }
+        }
+    }
+}
+
+/** Host for RuleEditScreen: owns the edit-save semantics + navigation result. */
+@Composable
+private fun RuleEditHost(
+    vm: RuleViewModel,
+    repoVm: RepoViewModel,
+    existing: Rule?,
+    onDone: () -> Unit,
+) {
+    val snapshot by repoVm.snapshot.collectAsState(initial = com.luxxcas.tickhub.data.ScanSnapshot())
+    val selectedWorkflows = snapshot.workflows.filter { it.selected }
+    RuleEditScreen(
+        workflows = selectedWorkflows,
+        repoNames = snapshot.repos.associateBy { it.id }.mapValues { it.value.fullName },
+        existing = existing,
+        onSave = { rules ->
+            // editing a single-repo rule keeps its id; multi-repo splits get fresh ids
+            val finalRules = if (existing != null && rules.size == 1) {
+                listOf(rules.first().copy(id = existing.id))
+            } else rules
+            finalRules.forEach { vm.saveRule(it) }
+            if (existing != null && rules.size > 1) vm.deleteRule(existing.id)
+            onDone()
+        },
+        onCancel = onDone,
+        onBack = onDone,
+    )
 }

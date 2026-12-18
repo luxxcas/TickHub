@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub.scheduler
+/**
+ * Background poller for GitHub Actions run status; records real duration and notifies on completion.
+ */
 
 import android.content.Context
 import androidx.work.CoroutineWorker

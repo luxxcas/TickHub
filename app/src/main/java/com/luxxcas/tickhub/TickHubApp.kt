@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub
+/**
+ * Application container. Initializes the shared dependency graph before any Activity or WorkManager component needs it.
+ */
 
 import android.app.Application
 import android.app.PendingIntent

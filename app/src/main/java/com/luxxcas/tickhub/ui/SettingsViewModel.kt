@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub.ui
+/**
+ * Settings preferences and update-check state; persists user choices and applies language/theme changes.
+ */
 
 import android.app.Application
 import android.os.SystemClock

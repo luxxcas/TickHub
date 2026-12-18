@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub.ui
+/**
+ * Settings screen and PageController: permissions, language/theme, holidays, feedback, debug log and logout.
+ */
 
 import com.luxxcas.tickhub.util.t
 
@@ -9,7 +12,6 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,9 +19,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -30,7 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import android.widget.Toast
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -44,46 +44,118 @@ import androidx.lifecycle.LifecycleEventObserver
 import com.luxxcas.tickhub.util.Haptics
 import com.luxxcas.tickhub.util.L10n
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Theme
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+class SettingsScreenState {
+    var resumeTick by mutableIntStateOf(0)
+    var confirmLogout by mutableStateOf(false)
+    var showReleaseNotes by mutableStateOf(false)
+}
+
 @Composable
-fun SettingsScreen(vm: SettingsViewModel, bottomPadding: Dp = Dp.Unspecified, onOpenLogs: (() -> Unit)? = null) {
+fun rememberSettingsScreenState(): SettingsScreenState = remember { SettingsScreenState() }
+
+/** Owns settings-page UI state plus its top-bar action and content. */
+class SettingsPageController(val vm: SettingsViewModel) {
+    val state = SettingsScreenState()
+    var onOpenLogs: () -> Unit = {}
+
+    fun resetTransientState() {
+        state.confirmLogout = false
+        state.showReleaseNotes = false
+    }
+
+    @Composable
+    fun TopBarActions() {
+        SettingsTopBarActions(vm)
+    }
+
+    @Composable
+    fun Content(scrollBehavior: ScrollBehavior, contentPadding: PaddingValues) {
+        SettingsScreen(
+            vm = vm,
+            state = state,
+            scrollBehavior = scrollBehavior,
+            contentPadding = contentPadding,
+            onOpenLogs = { onOpenLogs() },
+        )
+    }
+}
+
+@Composable
+fun rememberSettingsPageController(vm: SettingsViewModel): SettingsPageController =
+    remember(vm) { SettingsPageController(vm) }
+
+@Composable
+fun SettingsTopBarActions(vm: SettingsViewModel) {
     val context = LocalContext.current
-    val scrollBehavior = rememberCollapsingTopBar()
-    val effectiveBottomPadding = if (bottomPadding == Dp.Unspecified) 0.dp else bottomPadding
     val themeMode by vm.themeMode.collectAsState()
+    val themeLabel = t("切换主题")
+    val themeState = when (themeMode) {
+        0 -> t("浅色")
+        1 -> t("深色")
+        else -> t("跟随系统")
+    }
+    IconButton(
+        onClick = { Haptics.tick(context); vm.cycleTheme() },
+        modifier = Modifier.semantics {
+            contentDescription = themeLabel
+            stateDescription = themeState
+        },
+    ) {
+        Icon(
+            imageVector = MiuixIcons.Symbol.Theme.toImageVector(),
+            contentDescription = themeLabel,
+            modifier = Modifier.size(24.dp),
+            tint = MiuixTheme.colorScheme.onBackground,
+        )
+    }
+}
+
+@Composable
+fun SettingsScreen(
+    vm: SettingsViewModel,
+    state: SettingsScreenState,
+    scrollBehavior: ScrollBehavior,
+    contentPadding: PaddingValues,
+    onOpenLogs: (() -> Unit)? = null,
+) {
+    val context = LocalContext.current
     val showExec by vm.showExecutionStatusFlow.collectAsState()
     val runTrack by vm.runTrackingFlow.collectAsState()
     val haptics by vm.hapticsFlow.collectAsState()
     val debugLog by vm.debugLogFlow.collectAsState()
     val holidayEnabled by vm.holidayEnabledFlow.collectAsState()
     val updateState by vm.updateState.collectAsState()
-    var resumeTick by remember { mutableIntStateOf(0) }
-    var confirmLogout by remember { mutableStateOf(false) }
-    var showReleaseNotes by remember { mutableStateOf(false) }
     val lifecycle = (context as? androidx.activity.ComponentActivity)?.lifecycle
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) resumeTick++
+            if (event == Lifecycle.Event.ON_RESUME) state.resumeTick++
         }
         lifecycle?.addObserver(observer)
         onDispose { lifecycle?.removeObserver(observer) }
     }
     val pm = context.getSystemService(PowerManager::class.java)
-    val batteryOptimized = remember(resumeTick) {
+    val batteryOptimized = remember(state.resumeTick) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             pm?.isIgnoringBatteryOptimizations(context.packageName) != true
         } else false
     }
-    val notificationGranted = remember(resumeTick) {
+    val notificationGranted = remember(state.resumeTick) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(
                 context, android.Manifest.permission.POST_NOTIFICATIONS
@@ -91,19 +163,18 @@ fun SettingsScreen(vm: SettingsViewModel, bottomPadding: Dp = Dp.Unspecified, on
         } else true
     }
 
-    if (confirmLogout) {
-        ConfirmDialog(
-            title = t("退出登录"),
-            text = t("退出登录会清除本地规则、触发历史与调试日志，且不可恢复。确定继续？"),
-            confirmLabel = t("确认退出"),
-            danger = true,
-            onConfirm = {
-                confirmLogout = false
-                vm.logout()
-            },
-            onDismiss = { confirmLogout = false },
-        )
-    }
+    ConfirmDialog(
+        show = state.confirmLogout,
+        title = t("退出登录"),
+        text = t("退出登录会清除本地规则、触发历史与调试日志，且不可恢复。确定继续？"),
+        confirmLabel = t("确认退出"),
+        danger = true,
+        onConfirm = {
+            state.confirmLogout = false
+            vm.logout()
+        },
+        onDismiss = { state.confirmLogout = false },
+    )
 
     val update = updateState
     // One-shot feedback: show a transient toast for up-to-date/failed checks,
@@ -121,142 +192,87 @@ fun SettingsScreen(vm: SettingsViewModel, bottomPadding: Dp = Dp.Unspecified, on
                 Toast.makeText(context, failedToast, Toast.LENGTH_SHORT).show()
                 vm.resetUpdateState()
             }
-            is UpdateState.Available -> showReleaseNotes = true
+            is UpdateState.Available -> state.showReleaseNotes = true
             else -> Unit
         }
     }
-    if (showReleaseNotes && update is UpdateState.Available) {
-        val release = update.release
-        MessageDialog(
-            title = t("发现新版本") + " " + release.version,
-            text = release.notes.ifBlank { t("请前往浏览器查看并下载") },
-            confirmLabel = t("稍后"),
-            actionLabel = t("去下载"),
-            onAction = { openUrl(context, release.url) },
-            onDismiss = { showReleaseNotes = false },
-        )
-    }
+    val release = (update as? UpdateState.Available)?.release
+    MessageDialog(
+        show = state.showReleaseNotes && release != null,
+        title = release?.let { t("发现新版本") + " " + it.version } ?: "",
+        text = release?.notes?.ifBlank { t("请前往浏览器查看并下载") } ?: "",
+        confirmLabel = t("稍后"),
+        actionLabel = t("去下载"),
+        onAction = { release?.let { openUrl(context, it.url) } },
+        onDismiss = { state.showReleaseNotes = false },
+    )
 
     val scheme = MiuixTheme.colorScheme
-    Scaffold(
-        containerColor = scheme.background,
-        contentWindowInsets = WindowInsets(0),
-        topBar = {
-            CollapsingTopBar(
-                title = t("设置"),
-                scrollBehavior = scrollBehavior,
-                actions = {
-                    val themeLabel = t("切换主题")
-                    val themeState = when (themeMode) {
-                        0 -> t("浅色")
-                        1 -> t("深色")
-                        else -> t("跟随系统")
-                    }
-                    IconButton(
-                        onClick = { Haptics.tick(context); vm.cycleTheme() },
-                        modifier = Modifier.semantics {
-                            contentDescription = themeLabel
-                            stateDescription = themeState
-                        },
-                    ) {
-                        Text(
-                            when (themeMode) {
-                                0 -> "☀"
-                                1 -> "☾"
-                                else -> "◐"
-                            },
-                            style = MiuixTheme.textStyles.title2,
-                        )
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        // LazyColumn so nested scroll reaches the collapsing TopAppBar. All
-        // cards live in a single item — there are few and it keeps the existing
-        // card layout intact.
-        androidx.compose.foundation.lazy.LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(bottom = effectiveBottomPadding)
-                .padding(horizontal = 16.dp)
-                .padding(top = 4.dp)
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-        ) {
+    // Cards live in a single item — there are few and it keeps the existing
+    // card layout intact.
+    androidx.compose.foundation.lazy.LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(contentPadding)
+            .padding(horizontal = 16.dp)
+            .padding(top = 4.dp)
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
+    ) {
         item {
         Column {
-            Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
-                Text(t("后台运行"), style = MiuixTheme.textStyles.headline1)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    if (batteryOptimized) t("⚠ 电池优化开启，定时可能延迟") else t("✓ 已加入电池白名单"),
-                    color = if (batteryOptimized) scheme.error else scheme.primary,
-                    style = MiuixTheme.textStyles.body2,
+            // Functional partitions use Miuix's SmallTitle + Card + preference
+            // rows. Row text starts at BasicComponent's 16.dp inset, matching
+            // the SmallTitle inset above it.
+            SmallTitle(
+                text = t("后台运行"),
+                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            )
+            GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
+                ArrowPreference(
+                    title = t("电池无限制"),
+                    summary = if (batteryOptimized) t("⚠ 电池优化开启，定时可能延迟").removePrefix("⚠ ") else t("✓ 已加入电池白名单").removePrefix("✓ "),
+                    summaryColor = BasicComponentDefaults.summaryColor(
+                        color = if (batteryOptimized) scheme.error else scheme.primary,
+                    ),
+                    onClick = { Haptics.tick(context); openBatterySettings(context) },
                 )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    t("国产 ROM 请开启「自启动」，避免后台被杀"),
-                    style = MiuixTheme.textStyles.body2,
-                    color = scheme.onSurfaceVariantSummary,
+                ArrowPreference(
+                    title = t("自启动设置"),
+                    summary = t("国产 ROM 请开启「自启动」，避免后台被杀"),
+                    onClick = { Haptics.tick(context); openAppDetails(context) },
                 )
-                Spacer(Modifier.height(12.dp))
-                Row {
-                    Button(
-                        onClick = { Haptics.tick(context); openBatterySettings(context) },
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColorsPrimary(),
-                    ) { Text(t("电池无限制"), maxLines = 1) }
-                    Spacer(Modifier.width(12.dp))
-                    Button(
-                        onClick = { Haptics.tick(context); openAppDetails(context) },
-                        modifier = Modifier.weight(1f),
-                    ) { Text(t("自启动设置"), maxLines = 1) }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    val alarmManager = context.getSystemService(android.app.AlarmManager::class.java)
+                    val canExact = remember(state.resumeTick) { alarmManager?.canScheduleExactAlarms() == true }
+                    ArrowPreference(
+                        title = t("精确闹钟"),
+                        summary = if (canExact) t("✓ 已允许精确闹钟，触发更准时").removePrefix("✓ ") else t("⚠ 未允许精确闹钟，触发可能延迟数分钟").removePrefix("⚠ "),
+                        summaryColor = BasicComponentDefaults.summaryColor(
+                            color = if (canExact) scheme.primary else scheme.error,
+                        ),
+                        onClick = { Haptics.tick(context); openExactAlarmSettings(context) },
+                    )
                 }
             }
             Spacer(Modifier.height(16.dp))
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val alarmManager = context.getSystemService(android.app.AlarmManager::class.java)
-                val canExact = remember(resumeTick) { alarmManager?.canScheduleExactAlarms() == true }
-                Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
-                    Text(t("精确闹钟"), style = MiuixTheme.textStyles.headline1)
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        if (canExact) t("✓ 已允许精确闹钟，触发更准时") else t("⚠ 未允许精确闹钟，触发可能延迟数分钟"),
-                        color = if (canExact) scheme.primary else scheme.error,
-                        style = MiuixTheme.textStyles.body2,
-                    )
-                    if (!canExact) {
-                        Spacer(Modifier.height(8.dp))
-                        Button(
-                            onClick = { Haptics.tick(context); openExactAlarmSettings(context) },
-                            colors = ButtonDefaults.buttonColorsPrimary(),
-                        ) { Text(t("去开启精确闹钟")) }
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
-            }
-
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !notificationGranted) {
-                Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
-                    Text(t("通知权限"), style = MiuixTheme.textStyles.headline1)
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        t("未允许通知，执行结果与授权过期提醒不显示"),
-                        color = scheme.error,
-                        style = MiuixTheme.textStyles.body2,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Button(
+                SmallTitle(
+                text = t("通知权限"),
+                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            )
+                GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
+                    ArrowPreference(
+                        title = t("去开启通知权限"),
+                        summary = t("未允许通知，执行结果与授权过期提醒不显示"),
+                        summaryColor = BasicComponentDefaults.summaryColor(color = scheme.error),
                         onClick = { Haptics.tick(context); openNotificationSettings(context) },
-                        colors = ButtonDefaults.buttonColorsPrimary(),
-                    ) { Text(t("去开启通知权限")) }
+                    )
                 }
                 Spacer(Modifier.height(16.dp))
             }
 
-            Card(modifier = Modifier.fillMaxWidth()) {
+            GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
                 SwitchPreference(
                     checked = showExec,
                     onCheckedChange = { vm.setShowExecutionStatus(it) },
@@ -282,7 +298,7 @@ fun SettingsScreen(vm: SettingsViewModel, bottomPadding: Dp = Dp.Unspecified, on
             Spacer(Modifier.height(16.dp))
 
             // China-only statutory holiday calendar — directly above debug log.
-            Card(modifier = Modifier.fillMaxWidth()) {
+            GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
                 SwitchPreference(
                     checked = holidayEnabled,
                     onCheckedChange = { vm.setHolidayEnabled(it) },
@@ -293,10 +309,10 @@ fun SettingsScreen(vm: SettingsViewModel, bottomPadding: Dp = Dp.Unspecified, on
             }
             Spacer(Modifier.height(16.dp))
 
-            // 点文字区进入日志页，右侧开关独立切换：用 BasicComponent + Switch。
+            // Text area opens the log page; the switch stays independent.
             val openLogsLabel = t("打开调试日志")
             val debugLogSwitchLabel = t("调试日志开关")
-            Card(modifier = Modifier.fillMaxWidth()) {
+            GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
                 BasicComponent(
                     title = t("调试日志"),
                     summary = t("点此查看/导出日志，分享前请检查隐私信息"),
@@ -314,89 +330,69 @@ fun SettingsScreen(vm: SettingsViewModel, bottomPadding: Dp = Dp.Unspecified, on
             }
             Spacer(Modifier.height(16.dp))
 
-            Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
-                Text(t("网络恢复机制"), style = MiuixTheme.textStyles.headline1)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    t("到点唤醒手机，断网最多等 3 分钟，联网后触发"),
-                    style = MiuixTheme.textStyles.body2,
-                    color = scheme.onSurfaceVariantSummary,
+            GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
+                BasicComponent(
+                    title = t("网络恢复机制"),
+                    summary = t("到点唤醒手机，断网最多等 3 分钟，联网后触发"),
                 )
             }
             Spacer(Modifier.height(16.dp))
 
             val curLang by L10n.lang.collectAsState()
-            Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
-                Text(t("语言"), style = MiuixTheme.textStyles.headline1)
-                Spacer(Modifier.height(8.dp))
-                Row {
-                    Button(
-                        onClick = {
-                            vm.setLanguage(L10n.Lang.ZH)
-                            Haptics.tick(context)
-                        },
-                        enabled = curLang != L10n.Lang.ZH,
-                        modifier = Modifier.weight(1f),
-                    ) { Text("中文") }
-                    Spacer(Modifier.width(12.dp))
-                    Button(
-                        onClick = {
-                            vm.setLanguage(L10n.Lang.EN)
-                            Haptics.tick(context)
-                        },
-                        enabled = curLang != L10n.Lang.EN,
-                        modifier = Modifier.weight(1f),
-                    ) { Text("English") }
-                }
+            SmallTitle(
+                text = t("语言"),
+                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            )
+            GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
+                ArrowPreference(
+                    title = "中文",
+                    enabled = curLang != L10n.Lang.ZH,
+                    onClick = { vm.setLanguage(L10n.Lang.ZH); Haptics.tick(context) },
+                )
+                ArrowPreference(
+                    title = "English",
+                    enabled = curLang != L10n.Lang.EN,
+                    onClick = { vm.setLanguage(L10n.Lang.EN); Haptics.tick(context) },
+                )
             }
             Spacer(Modifier.height(16.dp))
 
-            // About: version, update check with release notes, project link.
-            Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
-                Text(t("关于"), style = MiuixTheme.textStyles.headline1)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    t("当前版本") + " " + com.luxxcas.tickhub.BuildConfig.VERSION_NAME,
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = scheme.onSurfaceVariantSummary,
+            SmallTitle(
+                text = t("关于"),
+                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            )
+            GlassCardSurface(modifier = Modifier.fillMaxWidth()) {
+                BasicComponent(
+                    title = t("当前版本"),
+                    summary = com.luxxcas.tickhub.BuildConfig.VERSION_NAME,
                 )
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    ActionText(
-                        text = if (update is UpdateState.Checking) t("正在检查更新…") else t("检查更新"),
-                        onClick = { vm.checkUpdate() },
-                        enabled = update !is UpdateState.Checking,
-                    )
-                    Spacer(Modifier.width(20.dp))
-                    ActionText(
-                        text = t("项目地址"),
-                        onClick = { openUrl(context, UpdateChecker.PROJECT_URL) },
-                    )
-                }
+                ArrowPreference(
+                    title = if (update is UpdateState.Checking) t("正在检查更新…") else t("检查更新"),
+                    enabled = update !is UpdateState.Checking,
+                    onClick = { vm.checkUpdate() },
+                )
+                ArrowPreference(
+                    title = t("项目地址"),
+                    onClick = { openUrl(context, UpdateChecker.PROJECT_URL) },
+                )
                 if (update is UpdateState.Available) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        t("发现新版本") + " " + update.release.version,
-                        style = MiuixTheme.textStyles.body2,
-                        color = scheme.primary,
+                    ArrowPreference(
+                        title = t("发现新版本") + " " + update.release.version,
+                        summary = t("查看更新日志"),
+                        onClick = { state.showReleaseNotes = true },
+                        endActions = {
+                            ActionText(
+                                text = t("在浏览器打开"),
+                                onClick = { openUrl(context, update.release.url) },
+                            )
+                        },
                     )
-                    Row {
-                        ActionText(
-                            text = t("查看更新日志"),
-                            onClick = { showReleaseNotes = true },
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        ActionText(
-                            text = t("在浏览器打开"),
-                            onClick = { openUrl(context, update.release.url) },
-                        )
-                    }
                 }
             }
             Spacer(Modifier.height(40.dp))
 
             Button(
-                onClick = { Haptics.tick(context); confirmLogout = true },
+                onClick = { Haptics.tick(context); state.confirmLogout = true },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(t("退出登录"), color = scheme.primary) }
             // Extra breathing room below the destructive button: the outer
@@ -405,7 +401,6 @@ fun SettingsScreen(vm: SettingsViewModel, bottomPadding: Dp = Dp.Unspecified, on
         }
         }
         }
-    }
 }
 
 private fun openUrl(context: Context, url: String) {

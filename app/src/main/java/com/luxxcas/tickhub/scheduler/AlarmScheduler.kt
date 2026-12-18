@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub.scheduler
+/**
+ * Exact-alarm registration. Converts a rule's next fire time into a pending intent and self-heals alarms left in the past.
+ */
 
 import android.app.AlarmManager
 import android.app.PendingIntent

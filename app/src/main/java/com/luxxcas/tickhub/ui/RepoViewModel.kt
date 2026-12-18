@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub.ui
+/**
+ * Repository/workflow state: scanning, managed flags, workflow selection, ordering and manual triggers.
+ */
 import com.luxxcas.tickhub.di.AppGraph
 
 import android.app.Application
