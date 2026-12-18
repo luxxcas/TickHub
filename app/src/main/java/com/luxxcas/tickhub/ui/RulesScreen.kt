@@ -45,7 +45,12 @@ import com.luxxcas.tickhub.util.Haptics
 import sh.calvin.reorderable.ReorderableItem
 
 @Composable
-fun RulesScreen(vm: RuleViewModel, bottomPadding: Dp = Dp.Unspecified) {
+fun RulesScreen(
+    vm: RuleViewModel,
+    bottomPadding: Dp = Dp.Unspecified,
+    onCreateRule: () -> Unit = {},
+    onEditRule: (Rule) -> Unit = {},
+) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scrollBehavior = rememberCollapsingTopBar()
     val effectiveBottomPadding = if (bottomPadding == Dp.Unspecified) 0.dp else bottomPadding
@@ -54,8 +59,6 @@ fun RulesScreen(vm: RuleViewModel, bottomPadding: Dp = Dp.Unspecified) {
     val running by vm.runningExecutions.collectAsState(initial = emptyMap())
     val showExec by vm.showExecutionStatusFlow.collectAsState()
 
-    var editing by remember { mutableStateOf<Rule?>(null) }
-    var creating by remember { mutableStateOf(false) }
     var multiSelect by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf(setOf<String>()) }
     var confirmTrigger by remember { mutableStateOf<Rule?>(null) }
@@ -103,26 +106,6 @@ fun RulesScreen(vm: RuleViewModel, bottomPadding: Dp = Dp.Unspecified) {
     }
 
     val selectedWorkflows = snapshot.workflows.filter { it.selected }
-    val repoNames = snapshot.repos.associateBy { it.id }
-
-    if (creating || editing != null) {
-        RuleEditScreen(
-            workflows = selectedWorkflows,
-            repoNames = repoNames.mapValues { it.value.fullName },
-            existing = editing,
-            onSave = { rules ->
-                // editing a single-repo rule keeps its id; multi-repo splits get fresh ids
-                val finalRules = if (editing != null && rules.size == 1) {
-                    listOf(rules.first().copy(id = editing!!.id))
-                } else rules
-                finalRules.forEach { vm.saveRule(it) }
-                if (editing != null && rules.size > 1) vm.deleteRule(editing!!.id)
-                creating = false; editing = null
-            },
-            onCancel = { creating = false; editing = null }
-        )
-        return
-    }
 
     confirmTrigger?.let { ruleToTrigger ->
         ConfirmDialog(
@@ -177,7 +160,7 @@ fun RulesScreen(vm: RuleViewModel, bottomPadding: Dp = Dp.Unspecified) {
                     } else {
                         val newRuleLabel = t("新建规则")
                         IconButton(
-                            onClick = { Haptics.tick(context); creating = true },
+                            onClick = { Haptics.tick(context); onCreateRule() },
                             enabled = selectedWorkflows.isNotEmpty(),
                             modifier = androidx.compose.ui.Modifier.semantics { contentDescription = newRuleLabel },
                         ) { Text("＋", style = MiuixTheme.textStyles.title2) }
@@ -240,7 +223,7 @@ fun RulesScreen(vm: RuleViewModel, bottomPadding: Dp = Dp.Unspecified) {
                         },
                         onDelete = { vm.deleteRule(it) },
                         onToggle = { vm.setRuleEnabled(it.first, it.second) },
-                        onEdit = { editing = it },
+                        onEdit = { onEditRule(it) },
                         onTriggerNow = { confirmTrigger = it },
                         showExec = showExec,
                         running = running,

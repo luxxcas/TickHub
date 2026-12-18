@@ -139,6 +139,7 @@ dependencies {
     // Glass material (HyperOS liquid glass). Degrades to opaque below API 33.
     implementation(libs.miuix.glass)
     implementation(libs.miuix.blur)
+    implementation(libs.miuix.nav)
     implementation(libs.reorderable)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.security.crypto)
