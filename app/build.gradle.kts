@@ -87,9 +87,11 @@ android {
         }
     }
 
+    // miuix-nav ships JVM 21 bytecode. AGP 9 built-in Kotlin derives the
+    // Kotlin jvmTarget from this Java target, so this is the single source.
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
     buildFeatures {
         compose = true
@@ -124,16 +126,6 @@ tasks.matching {
     it.name == "assembleRelease" || it.name == "bundleRelease" || it.name == "packageRelease"
 }.configureEach {
     dependsOn(prepareReleaseKeystore)
-}
-
-// miuix-nav is compiled with JVM target 21; match it so inline calls work.
-kotlin {
-    // Toolchain drives BOTH Java and Kotlin targets; AGP 9 built-in Kotlin
-    // ignores android.compileOptions for the Java side.
-    jvmToolchain(21)
-    compilerOptions {
-        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21
-    }
 }
 
 dependencies {
