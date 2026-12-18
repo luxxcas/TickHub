@@ -126,6 +126,13 @@ tasks.matching {
     dependsOn(prepareReleaseKeystore)
 }
 
+// miuix-nav is compiled with JVM target 21; match it so inline calls work.
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21
+    }
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
