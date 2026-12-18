@@ -32,12 +32,6 @@ android {
         }
     }
 
-    // Keep Java target in sync with Kotlin (miuix-nav ships JVM 21 bytecode).
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
-    }
-
     defaultConfig {
         applicationId = "com.luxxcas.tickhub"
         minSdk = libs.versions.minSdk.get().toInt()
@@ -134,6 +128,9 @@ tasks.matching {
 
 // miuix-nav is compiled with JVM target 21; match it so inline calls work.
 kotlin {
+    // Toolchain drives BOTH Java and Kotlin targets; AGP 9 built-in Kotlin
+    // ignores android.compileOptions for the Java side.
+    jvmToolchain(21)
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21
     }
