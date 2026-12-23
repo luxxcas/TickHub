@@ -251,14 +251,14 @@ fun ReposScreen(
                         repoState.message?.let {
                             Text(
                                 t(it),
-                                style = MiuixTheme.textStyles.footnote1,
+                                style = MiuixTheme.textStyles.body2,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
                         }
                         repoState.messageKey?.let { k ->
                             Text(
                                 tFormat(k, repoState.messageArgs),
-                                style = MiuixTheme.textStyles.footnote1,
+                                style = MiuixTheme.textStyles.body2,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
                         }

@@ -268,7 +268,7 @@ private fun LogCardContent(log: TriggerLog) {
         }
         log.errorMessage?.let {
             val shown = if (log.errorKey != null) tFormat(log.errorKey!!, log.errorArgs) else t(it)
-            Text(shown, style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.error)
+            Text(shown, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.error)
         }
     }
 }

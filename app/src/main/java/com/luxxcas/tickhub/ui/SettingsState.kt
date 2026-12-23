@@ -61,6 +61,10 @@ class SettingsState(
     }
 
     /** Cycle 0=light, 1=dark, 2=system. Atomic in DataStore; stateIn mirrors back. */
+    fun setThemeMode(mode: Int) {
+        scope.launch { repository.setThemeMode(mode) }
+    }
+
     fun cycleTheme() {
         scope.launch { repository.cycleThemeMode() }
     }

@@ -32,7 +32,7 @@ val LocalGlassBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
  * Miuix's other roles stay within a few RGB units of the sampled values.
  * Dark theme keeps Miuix `surface` (#000000) against Card #242424.
  */
-private val HyperOsLightPageSurface = Color(0xFFF3F3F3)
+val HyperOsLightPageSurface = Color(0xFFF3F3F3)
 
 @Composable
 fun pageSurface(): Color {

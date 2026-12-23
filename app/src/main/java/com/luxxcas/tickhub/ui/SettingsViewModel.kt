@@ -61,6 +61,8 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     /** Consume the one-shot holiday result toast so tab switches never replay it. */
     fun consumeHolidayFeedback() { _holidayFeedback.value = null }
 
+    fun setThemeMode(mode: Int) = c.settings.setThemeMode(mode)
+
     fun cycleTheme() = c.settings.cycleTheme()
 
     fun logout() = c.logout()

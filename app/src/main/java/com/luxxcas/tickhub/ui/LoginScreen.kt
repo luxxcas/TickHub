@@ -158,7 +158,7 @@ fun LoginScreen(state: LoginUiState, vm: AuthViewModel, configured: Boolean) {
                     SelectionContainer {
                         Text(
                             t("授权地址：") + (state.verificationUri ?: "https://github.com/login/device"),
-                            style = MiuixTheme.textStyles.footnote1,
+                            style = MiuixTheme.textStyles.footnote2,
                             textAlign = TextAlign.Center,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
@@ -170,7 +170,7 @@ fun LoginScreen(state: LoginUiState, vm: AuthViewModel, configured: Boolean) {
                             Spacer(Modifier.padding(8.dp))
                             Text(
                                 statusText,
-                                style = MiuixTheme.textStyles.footnote1,
+                                style = MiuixTheme.textStyles.footnote2,
                                 textAlign = TextAlign.Center,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
@@ -178,7 +178,7 @@ fun LoginScreen(state: LoginUiState, vm: AuthViewModel, configured: Boolean) {
                     } else if (statusText.isNotBlank()) {
                         Text(
                             statusText,
-                            style = MiuixTheme.textStyles.footnote1,
+                            style = MiuixTheme.textStyles.footnote2,
                             textAlign = TextAlign.Center,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )

@@ -27,7 +27,15 @@ fun TickHubTheme(
     content: @Composable () -> Unit
 ) {
     MiuixTheme(
-        colors = if (darkTheme) darkColorScheme() else lightColorScheme(),
+        // Self-design (sampled from original HyperOS settings screenshot):
+            // align Miuix's surface role with the page canvas #F3F3F3 so the
+            // glass progressive band, scrim and backdrop share one continuous
+            // tone. Card foreground stays surfaceContainer (#FFFFFF).
+            colors = if (darkTheme) {
+                darkColorScheme()
+            } else {
+                lightColorScheme(surface = com.luxxcas.tickhub.ui.HyperOsLightPageSurface)
+            },
         textStyles = defaultTextStyles(),
     ) {
         // All component-level haptics (miuix Checkbox/Slider/PullToRefresh,

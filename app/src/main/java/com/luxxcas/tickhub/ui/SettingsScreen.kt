@@ -38,12 +38,12 @@ import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.painterResource
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import androidx.lifecycle.Lifecycle
@@ -59,14 +59,12 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Folder
 import top.yukonga.miuix.kmp.icon.symbol.Gift
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -120,17 +118,7 @@ fun rememberSettingsPageController(vm: SettingsViewModel): SettingsPageControlle
 
 @Composable
 fun SettingsTopBarActions(vm: SettingsViewModel) {
-    val context = LocalContext.current
-    val themeMode by vm.themeMode.collectAsState()
-    val themeLabel = t("切换主题")
-    GlassIconButton(onClick = { Haptics.tick(context); vm.cycleTheme() }) {
-        // MD3 brightness_medium: Miuix Symbol has no light/dark/auto icon.
-        Icon(
-            painter = painterResource(com.luxxcas.tickhub.R.drawable.ic_theme_mode),
-            contentDescription = themeLabel,
-            tint = MiuixTheme.colorScheme.onBackground,
-        )
-    }
+    // Theme lives in the 其他设置 dropdown; no top-bar action needed.
 }
 
 @Composable
@@ -329,7 +317,14 @@ fun SettingsScreen(
                     endActions = {
                         AppSwitch(
                             checked = haptics,
-                            onCheckedChange = { vm.setHapticsEnabled(it) },
+                            onCheckedChange = {
+                                // Miuix Switch invokes onCheckedChange BEFORE its own
+                                // ToggleOn/ToggleOff haptic. Sync the flag immediately so
+                                // turning OFF suppresses that final buzz and turning ON
+                                // produces the first buzz, rather than feeling inverted.
+                                com.luxxcas.tickhub.util.Haptics.enabled = it
+                                vm.setHapticsEnabled(it)
+                            },
                             description = t("触感反馈"),
                         )
                     },
@@ -351,7 +346,7 @@ fun SettingsScreen(
                 val debugLogSwitchLabel = t("调试日志开关")
                 BasicComponent(
                     title = t("调试日志"),
-                    summary = t("打开记录运行日志，点击此项查看详情与导出"),
+                    summary = t("开启后记录运行日志，点击此项查看详情与导出"),
                     onClick = { Haptics.tick(context); onOpenLogs?.invoke() },
                     onClickLabel = openLogsLabel,
                     endActions = {
@@ -366,6 +361,15 @@ fun SettingsScreen(
                 BasicComponent(
                     title = t("网络恢复机制"),
                     summary = t("到点唤醒手机，断网最多等 3 分钟，联网后触发"),
+                )
+                val curTheme by vm.themeMode.collectAsState()
+                // Dropdown order: 跟随系统(2) / 浅色(0) / 深色(1)
+                GlassDropdownPreference(
+                    title = t("主题"),
+                    items = listOf(t("跟随系统"), t("浅色"), t("深色")),
+                    selectedIndex = when (curTheme) { 0 -> 1; 1 -> 2; else -> 0 },
+                    onSelectedIndexChange = { idx -> vm.setThemeMode(when (idx) { 1 -> 0; 2 -> 1; else -> 2 }) },
+                    backdrop = LocalGlassBackdrop.current,
                 )
                 val curLang by L10n.lang.collectAsState()
                 GlassDropdownPreference(

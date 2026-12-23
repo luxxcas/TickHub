@@ -267,7 +267,8 @@ fun RuleEditScreen(
                 RuleType.WEEKLY -> {
                     Text(
                         t("选择星期（可多选）"),
-                        style = MiuixTheme.textStyles.subtitle,
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 4.dp),
                     )
                     Row(

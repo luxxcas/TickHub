@@ -446,6 +446,10 @@ class AppRepository(private val context: Context, private val api: GitHubApi) {
 
     /** Atomic read-modify-write inside a single edit — rapid double-taps can't
      *  both read the same old value and collapse two cycles into one. */
+    suspend fun setThemeMode(mode: Int) {
+        context.dataStore.edit { it[themeModeKey] = mode.coerceIn(0, 2) }
+    }
+
     suspend fun cycleThemeMode() {
         context.dataStore.edit { prefs ->
             val cur = prefs[themeModeKey] ?: 2

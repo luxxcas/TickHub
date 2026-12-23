@@ -216,6 +216,9 @@ private fun MainScreen(
     // Drives the official explicit-overlap GlassTopAppBar overload.
     var contentScrolled by remember { mutableStateOf(false) }
     val reportScrolled: (Boolean) -> Unit = { contentScrolled = it }
+    val pageScrollBehaviors = listOf(
+        reposScrollBehavior, rulesScrollBehavior, historyScrollBehavior, settingsScrollBehavior,
+    )
     // Shell only routes. Each page controller owns its UI state, top-bar
     // actions and content — no god-shell state, no scattered top-bar helpers.
     val reposPage = rememberReposPageController(repoVm)
@@ -280,6 +283,15 @@ private fun MainScreen(
                         rulesPage.resetTransientState()
                         historyPage.resetTransientState()
                         settingsPage.resetTransientState()
+                        // Reset the target page's collapsing top-bar state synchronously
+                        // before composition; otherwise the entering page briefly renders
+                        // with a stale collapsed title / band → a visible one-frame flicker.
+                        pageScrollBehaviors[index].state.apply {
+                            heightOffsetLimit = 0f
+                            heightOffset = 0f
+                            contentOffset = 0f
+                            overscrollOffset = 0f
+                        }
                         contentScrolled = false
                         currentPage = index
                     }
@@ -296,11 +308,13 @@ private fun MainScreen(
         // so glass bars refract real content. Pages receive the insets as their
         // own content padding; bars live in the Scaffold, outside this layer.
         PageCanvas(backdrop) {
+            androidx.compose.runtime.key(currentPage) {
             when (currentPage) {
                 0 -> reposPage.Content(reposScrollBehavior, contentPadding, reportScrolled)
                 1 -> rulesPage.Content(rulesScrollBehavior, contentPadding, onEditRule, reportScrolled)
                 2 -> historyPage.Content(historyScrollBehavior, contentPadding, reportScrolled)
                 3 -> settingsPage.Content(settingsScrollBehavior, contentPadding, reportScrolled)
+            }
             }
         }
     }
