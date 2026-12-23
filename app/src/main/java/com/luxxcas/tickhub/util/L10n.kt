@@ -303,5 +303,11 @@ object L10n {
         "成功 " to "Success ",
         " / 共 " to " / total ",
         " 次" to " runs",
+        // ---- pull to refresh & scan status ----
+        "下拉刷新工作流" to "Pull to refresh workflows",
+        "松开刷新工作流" to "Release to refresh",
+        "正在刷新…" to "Refreshing…",
+        "刷新完成" to "Refreshed",
+        "打开开关开始记录运行日志，点击此项查看详情与导出" to "Turn on to record runtime logs; tap this row to view and export details",
     )
 }

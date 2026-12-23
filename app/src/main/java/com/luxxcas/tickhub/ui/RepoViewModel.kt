@@ -13,6 +13,7 @@ import com.luxxcas.tickhub.network.ApiResult
 import com.luxxcas.tickhub.scheduler.RunTrackerWorker
 import com.luxxcas.tickhub.util.AppLogger
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
@@ -42,6 +43,17 @@ class RepoViewModel(app: Application) : AndroidViewModel(app) {
     val loggedInUser get() = c.loggedInUser
     val avatarUrl get() = c.avatarUrl
     val orders get() = c.orders
+
+    /** Show a completion notice briefly, then clear it automatically. */
+    private fun showTransientScanMessage(key: String, vararg args: String) {
+        c.authState.setRepo(RepoUiState(messageKey = key, messageArgs = args.toList()))
+        viewModelScope.launch {
+            delay(3500L)
+            c.authState.updateRepo {
+                if (it.messageKey == key) it.copy(messageKey = null, messageArgs = emptyList(), message = null) else it
+            }
+        }
+    }
 
     fun scanRepos() {
         // 与 refreshProfile 双向互斥：refresh 期间不启动 scan。
@@ -77,22 +89,20 @@ class RepoViewModel(app: Application) : AndroidViewModel(app) {
                 is ApiResult.Success -> {
                     // Combine both facts in one message — don't let rule cleanup
                     // hide "N repos failed to read" (or vice versa).
-                    val state = when {
-                        result.data > 0 && removed.isNotEmpty() -> RepoUiState(
-                            messageKey = "扫描完成，删除 {0} 条关联规则，{1} 个仓库读取失败",
-                            messageArgs = listOf("${removed.size}", "${result.data}")
+                    when {
+                        result.data > 0 && removed.isNotEmpty() -> showTransientScanMessage(
+                            "扫描完成，删除 {0} 条关联规则，{1} 个仓库读取失败",
+                            "${removed.size}", "${result.data}"
                         )
-                        result.data > 0 -> RepoUiState(
-                            messageKey = "扫描完成，{0} 个仓库的工作流读取失败",
-                            messageArgs = listOf("${result.data}")
+                        result.data > 0 -> showTransientScanMessage(
+                            "扫描完成，{0} 个仓库的工作流读取失败", "${result.data}"
                         )
-                        removed.isNotEmpty() -> RepoUiState(
-                            messageKey = "扫描完成，已删除 {0} 条关联规则",
-                            messageArgs = listOf("${removed.size}")
+                        removed.isNotEmpty() -> showTransientScanMessage(
+                            "扫描完成，已删除 {0} 条关联规则", "${removed.size}"
                         )
-                        else -> RepoUiState(messageKey = "扫描完成")
+                        // Clean scan: no "scanning / complete" banner left behind.
+                        else -> c.authState.setRepo(RepoUiState())
                     }
-                    c.authState.setRepo(state)
                 }
             }
             } catch (e: CancellationException) {

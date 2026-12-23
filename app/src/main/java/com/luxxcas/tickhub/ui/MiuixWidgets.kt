@@ -92,9 +92,9 @@ fun AppCheckbox(
             uncheckedBackgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
             uncheckedForegroundColor = MiuixTheme.colorScheme.surface,
         ),
-        // Stock Checkbox is 26dp; scale visually to 20dp without breaking its
-        // fixed internal requiredSize and touch target.
-        modifier = modifier.graphicsLayer(scaleX = 0.78f, scaleY = 0.78f),
+        // Keep Miuix's stock 26dp circle so selection checkboxes match
+        // CheckboxPreference and every other official checkbox in the app.
+        modifier = modifier,
     )
 }
 
@@ -220,6 +220,27 @@ fun GlassBarAction(
             .padding(horizontal = 3.dp)
             .semantics { contentDescription = description },
         content = content,
+    )
+}
+
+/**
+ * Unified section title following the user's established Miuix alignment
+ * standard (shared with NotiLab): cards sit 12.dp from the screen edge, card
+ * text starts at 28.dp (12 + BasicComponent's 16.dp), and the section title
+ * uses Miuix SmallTitle's default horizontal 28.dp so it aligns exactly with
+ * card text. Vertical spacing is the established self-design: top 20.dp
+ * separates functional groups, bottom 8.dp keeps the title close to its card.
+ */
+@Composable
+fun SectionTitle(text: String) {
+    top.yukonga.miuix.kmp.basic.SmallTitle(
+        text = text,
+        insideMargin = androidx.compose.foundation.layout.PaddingValues(
+            start = 28.dp,
+            top = 20.dp,
+            end = 28.dp,
+            bottom = 8.dp,
+        ),
     )
 }
 

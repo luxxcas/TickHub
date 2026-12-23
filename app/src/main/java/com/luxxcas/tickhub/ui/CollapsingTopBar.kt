@@ -37,7 +37,7 @@ fun CollapsingTopBar(
     )
 }
 
-/** Compact glass bar for secondary pages (no large-title expansion). */
+/** Glass bar for secondary pages: large title at rest, folds to the top on scroll. */
 @Composable
 fun SubPageTopBar(
     title: String,
@@ -49,7 +49,7 @@ fun SubPageTopBar(
     GlassTopAppBar(
         title = title,
         isContentScrolled = isContentScrolled,
-        expandable = false,
+        expandable = true,
         progressiveBlur = true,
         backdrop = LocalGlassBackdrop.current,
         scrollBehavior = scrollBehavior,

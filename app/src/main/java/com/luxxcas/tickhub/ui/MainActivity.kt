@@ -39,8 +39,8 @@ import com.luxxcas.tickhub.ui.theme.TickHubTheme
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Folder
-import top.yukonga.miuix.kmp.icon.symbol.Repair2
-import top.yukonga.miuix.kmp.icon.symbol.Schedule
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.icon.symbol.Waiting
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -230,9 +230,9 @@ private fun MainScreen(
     val labels = listOf(t("仓库"), t("任务"), t("记录"), t("设置"))
     val icons = listOf(
         MiuixIcons.Symbol.Folder.toImageVector(),
-        MiuixIcons.Symbol.Schedule.toImageVector(),
+        MiuixIcons.Symbol.Notes.toImageVector(),
         MiuixIcons.Symbol.Waiting.toImageVector(),
-        MiuixIcons.Symbol.Repair2.toImageVector(),
+        MiuixIcons.Symbol.Settings.toImageVector(),
     )
     val navItems = labels.mapIndexed { index, label ->
         GlassNavigationItem(icon = icons[index], label = label, contentDescription = label)
@@ -241,7 +241,7 @@ private fun MainScreen(
     Scaffold(
         // Match the recorded backdrop's surface so the bars and content area
         // share one continuous canvas — no visible seam at the insets.
-        containerColor = MiuixTheme.colorScheme.surface,
+        containerColor = pageSurface(),
         topBar = {
             when (currentPage) {
                 0 -> CollapsingTopBar(

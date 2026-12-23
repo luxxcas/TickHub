@@ -29,7 +29,6 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
-import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -122,7 +121,7 @@ fun RuleEditScreen(
     val editBackdrop = rememberAppGlassBackdrop()
     androidx.compose.runtime.CompositionLocalProvider(LocalGlassBackdrop provides editBackdrop) {
     top.yukonga.miuix.kmp.basic.Scaffold(
-        containerColor = MiuixTheme.colorScheme.surface,
+        containerColor = pageSurface(),
         topBar = {
             SubPageTopBar(
                 title = if (existing == null) t("新建触发规则") else t("编辑触发规则"),
@@ -149,12 +148,11 @@ fun RuleEditScreen(
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
                 .verticalScroll(scroll)
                 .padding(editPadding)
-                .padding(horizontal = 16.dp)
                 .padding(bottom = 24.dp),
         ) {
         // ① Workflow selection — collapsible repo rows with the ^v affordance.
-        SmallTitle(text = t("① 选择仓库 / 工作流"), insideMargin = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp))
-        Card(modifier = Modifier.fillMaxWidth()) {
+        SectionTitle(text = t("① 选择仓库 / 工作流"))
+        Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
             if (grouped.isEmpty()) {
                 Text(
                     t("还没有纳管的工作流，请先在「仓库」页勾选"),
@@ -203,8 +201,8 @@ fun RuleEditScreen(
         Spacer(Modifier.height(16.dp))
 
         // ② Trigger times — each slot is a row with a value and a right arrow.
-        SmallTitle(text = t("② 触发时间"), insideMargin = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp))
-        Card(modifier = Modifier.fillMaxWidth()) {
+        SectionTitle(text = t("② 触发时间"))
+        Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
             timeSlots.forEachIndexed { idx, slot ->
                 // BasicComponent keeps the Miuix look; combinedClickable adds
                 // long-press-to-delete, which miuix components don't expose.
@@ -249,8 +247,8 @@ fun RuleEditScreen(
         Spacer(Modifier.height(16.dp))
 
         // ③ Repeat pattern — dropdown value rows with the ^v affordance.
-        SmallTitle(text = t("③ 重复周期"), insideMargin = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp))
-        Card(modifier = Modifier.fillMaxWidth()) {
+        SectionTitle(text = t("③ 重复周期"))
+        Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
             val repeatTypes = RuleType.entries.filter { it != RuleType.WEEKDAYS }
             val repeatLabels = repeatTypes.map { t(RULE_TYPE_LABELS[it] ?: it.name) }
             WindowDropdownPreference(
@@ -313,8 +311,8 @@ fun RuleEditScreen(
         Spacer(Modifier.height(16.dp))
 
         // ④ Random drift — dropdown value row with the ^v affordance.
-        SmallTitle(text = t("④ 随机漂移"), insideMargin = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp))
-        Card(modifier = Modifier.fillMaxWidth()) {
+        SectionTitle(text = t("④ 随机漂移"))
+        Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
             val driftOptions = listOf(0, 10, 30, 60)
             val driftLabels = driftOptions.map { if (it == 0) t("不漂移") else "$it" + t("分") }
             WindowDropdownPreference(

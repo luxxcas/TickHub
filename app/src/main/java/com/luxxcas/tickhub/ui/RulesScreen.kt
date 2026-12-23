@@ -21,7 +21,6 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
@@ -243,7 +242,6 @@ fun RulesScreen(
         state = listState,
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp)
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         contentPadding = contentPadding,
     ) {
@@ -252,6 +250,7 @@ fun RulesScreen(
                     Spacer(Modifier.height(16.dp))
                     Text(
                         t("请先在「仓库」页勾选要纳管的工作流，再来创建规则"),
+                        modifier = Modifier.padding(start = 28.dp),
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
@@ -260,6 +259,7 @@ fun RulesScreen(
                     Spacer(Modifier.height(16.dp))
                     Text(
                         t("还没有规则，点击右上角 ＋ 新建规则"),
+                        modifier = Modifier.padding(start = 28.dp),
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
@@ -270,10 +270,7 @@ fun RulesScreen(
                 item(key = "header_${groupRules.first().id}") {
                     // SmallTitle's own 16.dp horizontal inset matches the card's
                     // BasicComponent inset, so section titles and card text align.
-                    SmallTitle(
-                        text = groupNameOf(groupRules.first()),
-                        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    )
+                    SectionTitle(text = groupNameOf(groupRules.first()))
                 }
                 item(key = "group_${groupRules.first().id}") {
                     RuleGroupList(
@@ -289,7 +286,6 @@ fun RulesScreen(
                             Haptics.tick(context)
                             state.selectedIds = if (state.selectedIds.contains(id)) state.selectedIds - id else state.selectedIds + id
                         },
-                        onDelete = { vm.deleteRule(it) },
                         onToggle = { vm.setRuleEnabled(it.first, it.second) },
                         onEdit = { onEditRule(it) },
                         onTriggerNow = { state.confirmTrigger = it },
@@ -334,39 +330,33 @@ private fun RuleCardContent(
     // the card itself only provides the surface. No hand-rolled card padding.
     BasicComponent(
         modifier = Modifier.fillMaxWidth(),
-        // In selection mode the card reserves checkbox space; trailing actions
-        // are hidden so long workflow names keep a single, readable line.
-        endActions = if (!selectionMode) {
-            {
-                AppSwitch(
-                    checked = rule.status == RuleStatus.ENABLED,
-                    onCheckedChange = onToggle,
-                    description = t("启用"),
-                )
-                Text(
-                    t("启用"),
-                    style = MiuixTheme.textStyles.footnote1,
-                    modifier = Modifier.padding(start = 6.dp),
-                )
-                if (runningStart != null) {
-                    Spacer(Modifier.padding(4.dp))
-                    RunningIndicator(startAt = runningStart)
-                }
+        endActions = {
+            AppSwitch(
+                checked = rule.status == RuleStatus.ENABLED,
+                onCheckedChange = onToggle,
+                description = t("启用"),
+            )
+            Text(
+                t("启用"),
+                style = MiuixTheme.textStyles.footnote1,
+                modifier = Modifier.padding(start = 6.dp),
+            )
+            if (runningStart != null) {
+                Spacer(Modifier.padding(4.dp))
+                RunningIndicator(startAt = runningStart)
             }
-        } else null,
-        bottomAction = if (!selectionMode) {
-            {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ActionText(text = t("立即触发"), onClick = onTriggerNow)
-                    Spacer(Modifier.padding(2.dp))
-                    ActionText(text = t("编辑"), onClick = onEdit)
-                }
+        },
+        bottomAction = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ActionText(text = t("立即触发"), onClick = onTriggerNow)
+                Spacer(Modifier.padding(2.dp))
+                ActionText(text = t("编辑"), onClick = onEdit)
             }
-        } else null,
+        },
     ) {
         Text(
             names.joinToString(t("、")),
@@ -379,6 +369,8 @@ private fun RuleCardContent(
             "$cycleText · $timeText",
             style = MiuixTheme.textStyles.body2,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         val nextAt = rule.effectiveFireAt ?: rule.nextFireAt
         nextAt?.let {
@@ -387,6 +379,8 @@ private fun RuleCardContent(
                 t("下次：") + "${RuleEngine.formatDate(next.toLocalDate())} ${String.format("%02d:%02d", next.hour, next.minute)}",
                 style = MiuixTheme.textStyles.footnote2,
                 color = MiuixTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         } ?: run {
             // Legal-holiday rules can have no next date when calendar data is unavailable.
@@ -414,7 +408,6 @@ private fun RuleGroupList(
     selectedIds: Set<String>,
     onSelect: (String, Boolean) -> Unit,
     onClickRule: (String) -> Unit,
-    onDelete: (String) -> Unit,
     onToggle: (Pair<String, Boolean>) -> Unit,
     onEdit: (com.luxxcas.tickhub.data.Rule) -> Unit,
     onTriggerNow: (com.luxxcas.tickhub.data.Rule) -> Unit,
@@ -437,9 +430,8 @@ private fun RuleGroupList(
     ) { _, rule, isDragging ->
         androidx.compose.runtime.key(rule.id) {
             ReorderableItem {
-                SwipeableCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    onDelete = { onDelete(rule.id) },
+                SelectableCard(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                     onClick = { if (multiSelect) onClickRule(rule.id) },
                     onSelect = { sel -> onSelect(rule.id, sel) },
                     selected = selectedIds.contains(rule.id),

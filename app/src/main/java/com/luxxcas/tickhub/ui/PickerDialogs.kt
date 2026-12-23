@@ -1,26 +1,29 @@
 package com.luxxcas.tickhub.ui
 /**
- * Window-level time/date/interval pickers used by the rule editor.
+ * Time/date/interval pickers used by the rule editor. Uses Miuix's official
+ * NumberPicker: exponential-decay inertia, spring snapping, SemiBold title1
+ * typography and distance-based fade/scale.
  */
 
 import com.luxxcas.tickhub.util.t
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.luxxcas.tickhub.domain.RuleEngine
+import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.glass.GlassDialog
@@ -45,21 +48,18 @@ private fun PickerActions(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     }
 }
 
-/** Time picker in a dialog (hour:minute wheels), avoids occupying the edit page. */
+/** Time picker in a dialog (hour:minute wheels). */
 @Composable
 fun TimePickerDialog(show: Boolean, initial: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     val parts = initial.split(":")
-    var h by remember { mutableStateOf((parts.getOrNull(0)?.toIntOrNull() ?: 8).coerceIn(0, 23)) }
-    var m by remember { mutableStateOf((parts.getOrNull(1)?.toIntOrNull() ?: 0).coerceIn(0, 59)) }
-    // Re-seed wheels each time the dialog opens so it reflects the current value.
+    var h by remember { mutableIntStateOf((parts.getOrNull(0)?.toIntOrNull() ?: 8).coerceIn(0, 23)) }
+    var m by remember { mutableIntStateOf((parts.getOrNull(1)?.toIntOrNull() ?: 0).coerceIn(0, 59)) }
     LaunchedEffect(show) {
         if (show) {
             h = (parts.getOrNull(0)?.toIntOrNull() ?: 8).coerceIn(0, 23)
             m = (parts.getOrNull(1)?.toIntOrNull() ?: 0).coerceIn(0, 59)
         }
     }
-    val hours = (0..23).map { it.toString().padStart(2, '0') }
-    val minutes = (0..59).map { it.toString().padStart(2, '0') }
     GlassDialog(
         show = show,
         onDismissRequest = onDismiss,
@@ -67,9 +67,21 @@ fun TimePickerDialog(show: Boolean, initial: String, onConfirm: (String) -> Unit
         title = t("选择时间"),
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            WheelPicker(hours, h, { h = it }, Modifier.weight(1f))
-            Text(":", style = MiuixTheme.textStyles.title2, modifier = Modifier.padding(horizontal = 8.dp))
-            WheelPicker(minutes, m, { m = it }, Modifier.weight(1f))
+            NumberPicker(
+                value = h,
+                onValueChange = { h = it },
+                range = 0..23,
+                label = { it.toString().padStart(2, '0') },
+                modifier = Modifier.weight(1f),
+            )
+            Text(":", style = MiuixTheme.textStyles.title1, modifier = Modifier.padding(horizontal = 8.dp))
+            NumberPicker(
+                value = m,
+                onValueChange = { m = it },
+                range = 0..59,
+                label = { it.toString().padStart(2, '0') },
+                modifier = Modifier.weight(1f),
+            )
         }
         PickerActions(
             onConfirm = { onConfirm("${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}") },
@@ -81,9 +93,8 @@ fun TimePickerDialog(show: Boolean, initial: String, onConfirm: (String) -> Unit
 /** Interval-days picker in a dialog (1-30). */
 @Composable
 fun IntervalDialog(show: Boolean, initial: Int, onConfirm: (Int) -> Unit, onDismiss: () -> Unit) {
-    var n by remember { mutableStateOf(initial.coerceIn(1, 30)) }
+    var n by remember { mutableIntStateOf(initial.coerceIn(1, 30)) }
     LaunchedEffect(show) { if (show) n = initial.coerceIn(1, 30) }
-    val items = (1..30).map { it.toString() }
     GlassDialog(
         show = show,
         onDismissRequest = onDismiss,
@@ -91,7 +102,12 @@ fun IntervalDialog(show: Boolean, initial: Int, onConfirm: (Int) -> Unit, onDism
         title = t("间隔天数"),
     ) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            WheelPicker(items, n - 1, { n = it + 1 }, Modifier.fillMaxWidth())
+            NumberPicker(
+                value = n,
+                onValueChange = { n = it },
+                range = 1..30,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
         PickerActions(onConfirm = { onConfirm(n) }, onDismiss = onDismiss)
     }
@@ -101,21 +117,19 @@ fun IntervalDialog(show: Boolean, initial: Int, onConfirm: (Int) -> Unit, onDism
 @Composable
 fun DatePickerDialog(show: Boolean, initial: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     val today = LocalDate.now()
+    val yearRange = today.year..(today.year + 5)
     val parsed = RuleEngine.parseDate(initial) ?: today
-    val years = (today.year..(today.year + 5)).map { it.toString() }
-    val months = (1..12).map { it.toString() }
-    var yi by remember { mutableStateOf((parsed.year - today.year).coerceIn(0, years.lastIndex)) }
-    var mi by remember { mutableStateOf((parsed.monthValue - 1).coerceIn(0, 11)) }
-    val maxDay = YearMonth.of(today.year + yi, mi + 1).lengthOfMonth()
-    var di by remember { mutableStateOf((parsed.dayOfMonth - 1).coerceIn(0, maxDay - 1)) }
-    val days = (1..maxDay).map { it.toString() }
-    LaunchedEffect(yi, mi) { di = di.coerceAtMost(maxDay - 1) }
+    var y by remember { mutableIntStateOf(parsed.year.coerceIn(yearRange)) }
+    var mo by remember { mutableIntStateOf(parsed.monthValue.coerceIn(1, 12)) }
+    var d by remember { mutableIntStateOf(parsed.dayOfMonth.coerceIn(1, YearMonth.of(parsed.year, parsed.monthValue).lengthOfMonth())) }
+    val maxDay = YearMonth.of(y, mo).lengthOfMonth()
+    LaunchedEffect(y, mo) { d = d.coerceAtMost(YearMonth.of(y, mo).lengthOfMonth()) }
     LaunchedEffect(show) {
         if (show) {
             val p = RuleEngine.parseDate(initial) ?: today
-            yi = (p.year - today.year).coerceIn(0, years.lastIndex)
-            mi = (p.monthValue - 1).coerceIn(0, 11)
-            di = (p.dayOfMonth - 1).coerceIn(0, YearMonth.of(today.year + yi, mi + 1).lengthOfMonth() - 1)
+            y = p.year.coerceIn(yearRange)
+            mo = p.monthValue.coerceIn(1, 12)
+            d = p.dayOfMonth.coerceAtMost(YearMonth.of(y, mo).lengthOfMonth())
         }
     }
     GlassDialog(
@@ -125,17 +139,27 @@ fun DatePickerDialog(show: Boolean, initial: String, onConfirm: (String) -> Unit
         title = t("选择日期"),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            WheelPicker(years, yi, { yi = it }, Modifier.weight(1f))
-            WheelPicker(months, mi, { mi = it }, Modifier.weight(1f))
-            WheelPicker(days, di, { di = it }, Modifier.weight(1f))
+            NumberPicker(
+                value = y,
+                onValueChange = { y = it },
+                range = yearRange,
+                modifier = Modifier.weight(1f),
+            )
+            NumberPicker(
+                value = mo,
+                onValueChange = { mo = it },
+                range = 1..12,
+                modifier = Modifier.weight(1f),
+            )
+            NumberPicker(
+                value = d,
+                onValueChange = { d = it },
+                range = 1..maxDay,
+                modifier = Modifier.weight(1f),
+            )
         }
         PickerActions(
-            onConfirm = {
-                val y = today.year + yi
-                val mo = mi + 1
-                val d = (di + 1).coerceAtMost(YearMonth.of(y, mo).lengthOfMonth())
-                onConfirm("$y-${mo.toString().padStart(2, '0')}-${d.toString().padStart(2, '0')}")
-            },
+            onConfirm = { onConfirm("$y-${mo.toString().padStart(2, '0')}-${d.toString().padStart(2, '0')}") },
             onDismiss = onDismiss,
         )
     }

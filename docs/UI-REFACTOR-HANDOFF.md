@@ -1,23 +1,26 @@
 # TickHub UI 重构交接说明
 
-> 当前状态：`1.2.0-beta12 / versionCode 1020012`，已用与线上一致的正式签名构建并安装在真机验证。未发布正式版。
+> 当前状态：`1.2.0-beta13 / versionCode 1020013`，已用与线上一致的正式签名构建并安装在真机验证。未发布正式版。
 
 ## 0. 信息架构（beta10 重构）
 
 一级导航为 **仓库 / 任务 / 记录 / 设置**：
 
 - 首页即「仓库与工作流」，不再保留概览页。
-- 设置页只有「后台运行」「其他设置」「关于项目」三个分区；节假日、调试日志、恢复机制并入其他设置。
-- 设置页只有「后台运行」与「其他设置」两个分区；语言用 `GlassDropdownPreference` 下拉浮窗；「给作者打Call」用 `bottomAction` 展示 NotiLab 风格文案。
+- 设置页只有「后台运行」「其他设置」「关于项目」三个分区；节假日、调试日志、恢复机制并入其他设置；「精确闹钟」在「自启动设置」之上；语言用 `GlassDropdownPreference` 下拉浮窗；「给作者打Call」用 `bottomAction` 展示 NotiLab 风格文案。
 
 ## 0.1 Miuix 玻璃规范（beta10 修正）
 
 - **玻璃是 chrome 材质**：只用于顶栏、底栏、对话框、浮层、按钮。页面内容卡片用官方 `Card`（`surfaceContainer`），不再自造玻璃面板。
-- **背景不加大片色块**：记录层是不透明 `surface`，玻璃组件采样真实的页面内容而非人为绘制的光晕。
+- **背景不加大片色块**：记录层为不透明官方色板角色（`pageSurface()`：浅色 `surfaceContainerHigh` #F0F0F0 与卡片 `surfaceContainer` #FFFFFF 拉开灰白对比，深色 `surface` #000000 与卡片 #242424），玻璃组件采样真实页面内容而非人为绘制的光晕。
 - **backdrop 记录整页**：`layerBackdrop` 放在承载页面内容的全屏 Box 上，页面在自身 LazyColumn 内应用 `contentPadding`；玻璃栏在 Scaffold 中、位于记录区之外，不采样自身。滚动时顶栏 `progressiveBlur` 背景带渐显，底栏玻璃折射其后的卡片。
 - **渐进透明**：`GlassTopAppBar` 用 `expandable + progressiveBlur + scrollBehavior`，由各页 `nestedScroll` 驱动折叠与背景带。
-- **图标空心线性**：Miuix Symbol 是空心与实心混合的符号集，必须逐个挑选空心无填充字形（Folder / Schedule / Waiting / Repair2 / SelectAll / Add / Back / Next / Close1 / Delete / Theme），避开 Tasks / Recent / Settings / FolderFill / RecentTasks 等实心字形；字重保持默认 Regular，减细字重不会让实心变空心。
-- **多选态**：勾选框在卡片右侧，卡片只缩短右侧、不缩放，标题单行省略；顶栏圆钮保留间距。
+- **图标空心线性**：Miuix Symbol 是空心与实心混合的符号集，必须逐个挑选空心无填充字形。当前导航用 `Folder / Notes / Waiting / Settings`，主题切换用 `Background`；字重保持默认 Regular。
+- **多选态**：移除所有左滑删除，统一右上角选择按钮进入；`SelectableCard` 勾选框在卡片右侧，卡片只缩短右侧、不缩放，标题单行省略，开关与蓝字入口保留并随缩短左移；官方 `Checkbox` 保持 26.dp（不要缩放），顶栏圆钮保留 3.dp 间距。
+- **数字轮盘**：统一使用官方 `NumberPicker`（`exponentialDecay(frictionMultiplier=2f)` + spring 吸附、`title1` SemiBold 加粗），不再自定义 LazyColumn 滚轮。
+- **分区小标题（沿用 NotiLab 自主设计标准）**：页面不设水平 padding，卡片各自 `12.dp` 水平边距，卡片内文字在 `28.dp`；`SectionTitle` 用 Miuix `SmallTitle` 字号/颜色，`insideMargin = PaddingValues(start = 28.dp, top = 20.dp, end = 28.dp, bottom = 8.dp)`，与卡片内文字左对齐、标题到卡片间距 8.dp、功能区之间由 top 20.dp 拉开。规则页仓库名小标题同样使用该标准。
+- **下拉刷新**：`PullToRefresh(contentPadding = contentPadding, topAppBarScrollBehavior = scrollBehavior, refreshTexts = ...)`，指示器落在顶栏与内容之间；文案「下拉刷新工作流」。
+- **检查更新**：`/releases/latest` 会忽略预发布并停在旧稳定版，必须用 `/releases?per_page=30` 选最高版本并带 prerelease 比较。
 
 ## 1. 项目是什么
 

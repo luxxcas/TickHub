@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -22,18 +24,27 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 /** Shared backdrop for the shell's glass top bar and bottom bar. */
 val LocalGlassBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 
+/**
+ * Page canvas role from Miuix's official palette — no custom colors.
+ * Light uses `surfaceContainerHigh` (#F0F0F0) against the default `Card` fill
+ * `surfaceContainer` (#FFFFFF) for a clear gray/white separation (official
+ * `surface` #F7F7F7 is only 8/255 apart). Dark uses `surface` (#000000)
+ * against Card `surfaceContainer` (#242424).
+ */
+@Composable
+fun pageSurface(): Color {
+    val scheme = MiuixTheme.colorScheme
+    return if (scheme.surface.luminance() < 0.5f) scheme.surface else scheme.surfaceContainerHigh
+}
+
 @Composable
 fun rememberAppGlassBackdrop(): LayerBackdrop = rememberLayerBackdrop(
-    backgroundColor = MiuixTheme.colorScheme.surface,
+    backgroundColor = pageSurface(),
 )
 
 /**
- * The recorded canvas behind every page.
- *
- * Uses Miuix `surface` (light #F7F7F7) so the default `Card` fill
- * (`surfaceContainer`, white) has a clear foreground/background contrast.
- * A gradient through `surfaceContainer` made cards disappear into the page.
- * Glass chrome samples this opaque layer; it never samples itself.
+ * The recorded canvas behind every page. Opaque and built only from Miuix
+ * theme roles. Glass chrome samples this opaque layer; it never samples itself.
  */
 @Composable
 fun PageCanvas(
@@ -45,7 +56,7 @@ fun PageCanvas(
         modifier = modifier
             .fillMaxSize()
             .layerBackdrop(backdrop)
-            .background(MiuixTheme.colorScheme.surface),
+            .background(pageSurface()),
     ) {
         content()
     }
@@ -61,6 +72,6 @@ fun PageBackdrop(
         modifier = modifier
             .fillMaxSize()
             .layerBackdrop(backdrop)
-            .background(MiuixTheme.colorScheme.surface),
+            .background(pageSurface()),
     )
 }

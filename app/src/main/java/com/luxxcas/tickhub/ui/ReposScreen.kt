@@ -41,6 +41,7 @@ import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.PullToRefresh
+import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -215,17 +216,22 @@ fun ReposScreen(
         modifier = Modifier
             .fillMaxSize(),
     ) {
-        PullToRefresh(isRefreshing = refreshing, onRefresh = { haptic(); vm.refreshProfile() }) {
+        PullToRefresh(
+            isRefreshing = refreshing,
+            onRefresh = { haptic(); vm.refreshProfile() },
+            pullToRefreshState = rememberPullToRefreshState(),
+            topAppBarScrollBehavior = scrollBehavior,
+            contentPadding = contentPadding,
+            refreshTexts = listOf(t("下拉刷新工作流"), t("松开刷新工作流"), t("正在刷新…"), t("刷新完成")),
+        ) {
                 LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 12.dp)
-                        .nestedScroll(scrollBehavior.nestedScrollConnection),
+                    modifier = Modifier.fillMaxSize(),
+                    overscrollEffect = null,
                     state = lazyListState,
                     contentPadding = contentPadding,
                 ) {
                     item {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 12.dp, top = 14.dp)) {
                             AvatarImage(url = avatar, name = user ?: "?")
                             Spacer(Modifier.padding(8.dp))
                             Text(user ?: t("未登录"), style = MiuixTheme.textStyles.headline1)
@@ -233,7 +239,7 @@ fun ReposScreen(
                         AppButton(
                             onClick = { vm.scanRepos() },
                             enabled = !repoState.scanning,
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                             colors = ButtonDefaults.buttonColorsPrimary(),
                         ) {
                             Text(t("扫描仓库与工作流"))
@@ -271,18 +277,17 @@ fun ReposScreen(
                         }
                         Text(
                             t("已纳管 ") + "${snapshot.workflows.count { it.selected }}" + t(" 个工作流 / ") +
-                                "${snapshot.repos.size}" + t(" 个仓库（下拉可刷新）"),
+                                "${snapshot.repos.size}" + t(" 个仓库"),
                             style = MiuixTheme.textStyles.body2,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            modifier = Modifier.padding(vertical = 6.dp),
+                            modifier = Modifier.padding(start = 28.dp, top = 6.dp, bottom = 6.dp),
                         )
                     }
                     items(repos, key = { it.id }) { repo ->
                         ReorderableItem(reorderState, key = repo.id) { isDragging ->
                             val wfs = snapshot.workflows.filter { it.repoId == repo.id && it.state == "active" }
-                            SwipeableCard(
-                                modifier = Modifier.fillMaxWidth(),
-                                onDelete = { vm.removeRepo(repo.id) },
+                            SelectableCard(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                                 onClick = {
                                     if (!state.multiSelect) {
                                         state.expandedRepo = if (state.expandedRepo == repo.id) null else repo.id
@@ -316,6 +321,7 @@ fun ReposScreen(
                                         onManagedChange = { vm.toggleManaged(repo.id, it) },
                                         onWorkflowToggle = { id, checked -> vm.toggleWorkflow(id, checked) },
                                         onTriggerWorkflow = { wf -> state.confirmWf = repo.fullName to wf },
+                                        selectionMode = state.multiSelect,
                                     )
                                 },
                             )
@@ -337,11 +343,10 @@ private fun RepoCardContent(
     onManagedChange: (Boolean) -> Unit,
     onWorkflowToggle: (Long, Boolean) -> Unit,
     onTriggerWorkflow: (WorkflowItem) -> Unit,
+    selectionMode: Boolean = false,
 ) {
     BasicComponent(
         modifier = Modifier.fillMaxWidth(),
-        title = repoName,
-        summary = "${if (private) t("私有") else t("公开")} · ${selectedIds.size}/${workflows.size}" + t(" 工作流"),
         endActions = {
             Text(
                 t("纳管"),
@@ -383,5 +388,19 @@ private fun RepoCardContent(
                 }
             }
         } else null,
-    )
+    ) {
+        Text(
+            repoName,
+            style = MiuixTheme.textStyles.headline1.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
+            maxLines = if (selectionMode) 1 else 2,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+        Text(
+            "${if (private) t("私有") else t("公开")} · ${selectedIds.size}/${workflows.size}" + t(" 工作流"),
+            style = MiuixTheme.textStyles.body2,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+    }
 }

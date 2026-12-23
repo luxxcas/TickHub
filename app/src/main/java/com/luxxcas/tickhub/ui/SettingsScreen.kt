@@ -57,13 +57,12 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Folder
 import top.yukonga.miuix.kmp.icon.symbol.Gift
-import top.yukonga.miuix.kmp.icon.symbol.Theme
+import top.yukonga.miuix.kmp.icon.symbol.Background
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -128,7 +127,7 @@ fun SettingsTopBarActions(vm: SettingsViewModel) {
     val themeLabel = t("切换主题")
     GlassIconButton(onClick = { Haptics.tick(context); vm.cycleTheme() }) {
         Icon(
-            imageVector = MiuixIcons.Symbol.Theme.toImageVector(),
+            imageVector = MiuixIcons.Symbol.Background.toImageVector(),
             contentDescription = themeLabel,
         )
     }
@@ -247,18 +246,14 @@ fun SettingsScreen(
     androidx.compose.foundation.lazy.LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp)
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         state = listState,
         contentPadding = contentPadding,
     ) {
         item {
         Column {
-            SmallTitle(
-                text = t("后台运行"),
-                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            )
-            Card(modifier = Modifier.fillMaxWidth()) {
+            SectionTitle(text = t("后台运行"))
+            Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                 ArrowPreference(
                     title = t("电池无限制"),
                     summary = if (batteryOptimized) t("⚠ 电池优化开启，定时可能延迟").removePrefix("⚠ ") else t("✓ 已加入电池白名单").removePrefix("✓ "),
@@ -266,11 +261,6 @@ fun SettingsScreen(
                         color = if (batteryOptimized) scheme.error else scheme.primary,
                     ),
                     onClick = { Haptics.tick(context); openBatterySettings(context) },
-                )
-                ArrowPreference(
-                    title = t("自启动设置"),
-                    summary = t("国产 ROM 请开启「自启动」，避免后台被杀"),
-                    onClick = { Haptics.tick(context); openAppDetails(context) },
                 )
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     val alarmManager = context.getSystemService(android.app.AlarmManager::class.java)
@@ -284,17 +274,17 @@ fun SettingsScreen(
                         onClick = { Haptics.tick(context); openExactAlarmSettings(context) },
                     )
                 }
+                ArrowPreference(
+                    title = t("自启动设置"),
+                    summary = t("国产 ROM 请开启「自启动」，避免后台被杀"),
+                    onClick = { Haptics.tick(context); openAppDetails(context) },
+                )
             }
-            Spacer(Modifier.height(16.dp))
-
             // Everything else lives under one section, per the consolidated layout.
-            SmallTitle(
-                text = t("其他设置"),
-                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            )
+            SectionTitle(text = t("其他设置"))
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !notificationGranted) {
-                Card(modifier = Modifier.fillMaxWidth()) {
+                Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                     ArrowPreference(
                         title = t("去开启通知权限"),
                         summary = t("未允许通知，执行结果与授权过期提醒不显示"),
@@ -305,7 +295,7 @@ fun SettingsScreen(
                 Spacer(Modifier.height(16.dp))
             }
 
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                 SwitchPreference(
                     checked = showExec,
                     onCheckedChange = { vm.setShowExecutionStatus(it) },
@@ -340,7 +330,7 @@ fun SettingsScreen(
                 val debugLogSwitchLabel = t("调试日志开关")
                 BasicComponent(
                     title = t("调试日志"),
-                    summary = t("点此查看/导出日志，分享前请检查隐私信息"),
+                    summary = t("打开开关开始记录运行日志，点击此项查看详情与导出"),
                     onClick = { Haptics.tick(context); onOpenLogs?.invoke() },
                     onClickLabel = openLogsLabel,
                     endActions = {
@@ -367,13 +357,8 @@ fun SettingsScreen(
                     backdrop = LocalGlassBackdrop.current,
                 )
             }
-            Spacer(Modifier.height(16.dp))
-
-            SmallTitle(
-                text = t("关于项目"),
-                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            )
-            Card(modifier = Modifier.fillMaxWidth()) {
+            SectionTitle(text = t("关于项目"))
+            Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                 ArrowPreference(
                     title = if (update is UpdateState.Checking) t("正在检查更新…") else t("检查更新"),
                     summary = com.luxxcas.tickhub.BuildConfig.VERSION_NAME,
@@ -409,7 +394,7 @@ fun SettingsScreen(
 
             Button(
                 onClick = { Haptics.tick(context); state.confirmLogout = true },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
             ) { Text(t("退出登录"), color = scheme.primary) }
             // Extra breathing room below the destructive button: the outer
             // bottom inset only covers the nav bar, not visual comfort.

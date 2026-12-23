@@ -157,26 +157,25 @@ fun HistoryScreen(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp)
                     .nestedScroll(scrollBehavior.nestedScrollConnection),
                 state = listState,
                 contentPadding = contentPadding,
             ) {
                 item {
-                    Text(t("最近 ") + "${logs.size}" + t(" 条记录"), style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                    Text(t("最近 ") + "${logs.size}" + t(" 条记录"), style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 28.dp))
                     Spacer(Modifier.height(12.dp))
                     if (logs.isEmpty()) {
                         Text(
                             t("还没有触发记录，创建规则到点后会显示在这里"),
                             style = MiuixTheme.textStyles.body2,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier.padding(start = 28.dp),
                         )
                     }
                 }
                 items(logs, key = { it.id }) { log ->
-                    SwipeableCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        onDelete = { vm.deleteLog(log.id) },
+                    SelectableCard(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                         onClick = {
                             if (state.multiSelect) {
                                 com.luxxcas.tickhub.util.Haptics.tick(context)
@@ -190,7 +189,7 @@ fun HistoryScreen(
                         selected = selectedLogIds.contains(log.id),
                         selectionMode = state.multiSelect,
                         // history is timeline-ordered: no drag handle passed, so cards never
-                        // enter SwipeableCard's dragging/dim state (长按只滑动不拖拽)
+                        // enter SelectableCard's dragging/dim state (长按只滑动不拖拽)
                         content = { LogCardContent(log) }
                     )
                 }
@@ -204,21 +203,38 @@ private fun LogCardContent(log: TriggerLog) {
         t("执行中") to MiuixTheme.colorScheme.secondary
     } else when (log.status) {
         TriggerStatus.SUCCESS -> t("成功") to MiuixTheme.colorScheme.primary
-        TriggerStatus.MAKEUP -> t("补触发") to MiuixTheme.colorScheme.secondary
+        TriggerStatus.MAKEUP -> t("补触发") to MiuixTheme.colorScheme.primary
         TriggerStatus.FAILED -> t("失败") to MiuixTheme.colorScheme.error
         TriggerStatus.SKIPPED -> t("跳过") to MiuixTheme.colorScheme.onSurfaceVariantSummary
+    }
+    val durationText = when {
+        log.tracking -> t("耗时 ") + "…"
+        log.durationMs > 0 -> {
+            val sec = log.durationMs / 1000
+            t("耗时 ") + "${(sec / 60).toString().padStart(2, '0')}m${(sec % 60).toString().padStart(2, '0')}s"
+        }
+        else -> null
     }
     BasicComponent(
         modifier = Modifier.fillMaxWidth(),
         endActions = {
-            Text(label, color = color, style = MiuixTheme.textStyles.subtitle)
+            Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                Text(label, color = color, style = MiuixTheme.textStyles.subtitle)
+                durationText?.let {
+                    Text(
+                        it,
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = MiuixTheme.colorScheme.primary,
+                    )
+                }
+            }
         },
     ) {
         val names = log.workflowNames.ifEmpty { listOfNotNull(log.workflowName.takeIf { it.isNotBlank() }) }
         Text(
             if (names.isEmpty()) t("工作流") else names.joinToString(t("、")),
             style = MiuixTheme.textStyles.headline1,
-            maxLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         if (log.repoFullName.isNotBlank()) {
@@ -234,26 +250,12 @@ private fun LogCardContent(log: TriggerLog) {
             style = MiuixTheme.textStyles.footnote2,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
-        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            log.firedAt?.let {
-                Text(
-                    t("实际：") + formatEpoch(it),
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.weight(1f),
-                )
-            } ?: Spacer(Modifier.weight(1f))
-            if (log.tracking) {
-                // Plain live-growing duration text — no spinner on history cards.
-                ElapsedText(startAt = log.firedAt ?: log.plannedAt, prefix = t("耗时 "))
-            } else if (log.durationMs > 0) {
-                val s = log.durationMs / 1000
-                Text(
-                    t("耗时 ") + "${(s / 60).toString().padStart(2, '0')}m${(s % 60).toString().padStart(2, '0')}s",
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = MiuixTheme.colorScheme.primary,
-                )
-            }
+        log.firedAt?.let {
+            Text(
+                t("实际：") + formatEpoch(it),
+                style = MiuixTheme.textStyles.footnote2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
         }
         log.errorMessage?.let {
             val shown = if (log.errorKey != null) tFormat(log.errorKey!!, log.errorArgs) else t(it)
