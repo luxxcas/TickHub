@@ -3,7 +3,6 @@ package com.luxxcas.tickhub.ui
  * Read-only debug log viewer with refresh/copy/share actions and an official Miuix back icon.
  */
 
-import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import com.luxxcas.tickhub.util.t
 
 import android.content.ClipData
@@ -82,7 +81,7 @@ fun LogScreen(onBack: (() -> Unit)? = null) {
                     if (onBack != null) {
                         GlassIconButton(onClick = onBack) {
                             Icon(
-                                imageVector = MiuixIcons.Symbol.Back.toImageVector(SymbolWeights.Light),
+                                imageVector = MiuixIcons.Symbol.Back.toImageVector(),
                                 contentDescription = L10n.tNow("返回"),
                                 modifier = Modifier.size(24.dp),
                             )
@@ -92,12 +91,7 @@ fun LogScreen(onBack: (() -> Unit)? = null) {
             )
         },
     ) { pad ->
-        Box(
-            Modifier
-                .fillMaxSize()
-                .layerBackdrop(logBackdrop)
-                .background(MiuixTheme.colorScheme.surface),
-        ) {
+        PageCanvas(logBackdrop) {
         Column(
             modifier = Modifier.fillMaxSize().padding(pad).padding(horizontal = 16.dp).padding(top = 4.dp),
         ) {

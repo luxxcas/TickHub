@@ -1,13 +1,13 @@
 # TickHub UI 重构交接说明
 
-> 当前状态：`1.2.0-beta10 / versionCode 1020010`，已用与线上一致的正式签名构建并安装在真机验证。未发布正式版。
+> 当前状态：`1.2.0-beta11 / versionCode 1020011`，已用与线上一致的正式签名构建并安装在真机验证。未发布正式版。
 
 ## 0. 信息架构（beta10 重构）
 
-一级导航为 **概览 / 任务 / 记录 / 设置**：
+一级导航为 **仓库 / 任务 / 记录 / 设置**：
 
-- **概览**是默认首页，只有两个功能区：①仓库纳管入口（唯一可点击项，进入 `Route.Repos`）；②状态总览（下一次触发、启用中的任务、今日执行成功/总次数、已纳管工作流，全部只读、不提供跳转）。新建任务与查看历史只保留在各自页面。
-- **仓库与工作流**是一次性设置步骤，作为子页（`Route.Repos`），从概览入口进入。
+- 首页即「仓库与工作流」，不再保留概览页。
+- 设置页只有「后台运行」「其他设置」「关于项目」三个分区；节假日、调试日志、恢复机制并入其他设置。
 - 设置页只有「后台运行」与「其他设置」两个分区；语言用 `GlassDropdownPreference` 下拉浮窗；「给作者打Call」用 `bottomAction` 展示 NotiLab 风格文案。
 
 ## 0.1 Miuix 玻璃规范（beta10 修正）
@@ -16,7 +16,7 @@
 - **背景不加大片色块**：记录层是不透明 `surface`，玻璃组件采样真实的页面内容而非人为绘制的光晕。
 - **backdrop 记录整页**：`layerBackdrop` 放在承载页面内容的全屏 Box 上，页面在自身 LazyColumn 内应用 `contentPadding`；玻璃栏在 Scaffold 中、位于记录区之外，不采样自身。滚动时顶栏 `progressiveBlur` 背景带渐显，底栏玻璃折射其后的卡片。
 - **渐进透明**：`GlassTopAppBar` 用 `expandable + progressiveBlur + scrollBehavior`，由各页 `nestedScroll` 驱动折叠与背景带。
-- **图标**：全部用 `MiuixIcons.Symbol.*` 的 `SymbolWeights.Light` 字重呈现线条风格。
+- **图标空心线性**：Miuix Symbol 是空心与实心混合的符号集，必须逐个挑选空心无填充字形（Folder / Schedule / Waiting / Repair2 / SelectAll / Add / Back / Next / Close1 / Delete / Theme），避开 Tasks / Recent / Settings / FolderFill / RecentTasks 等实心字形；字重保持默认 Regular，减细字重不会让实心变空心。
 - **多选态**：勾选框在卡片右侧，卡片只缩短右侧、不缩放，标题单行省略；顶栏圆钮保留间距。
 
 ## 1. 项目是什么
@@ -100,7 +100,7 @@ export JAVA_HOME="D:/VibeCoding/Vibe-WB/.local/jdk21/jdk-21.0.13.1+2"
 export ANDROID_HOME="C:/Users/Lucas.Lu/.workbuddy/tools/android-sdk"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
 cd projects/tickhub
-./gradlew :app:assembleRelease -PversionCode=1020010 -PversionName=1.2.0-beta10
+./gradlew :app:assembleRelease -PversionCode=1020011 -PversionName=1.2.0-beta11
 ```
 
 正式签名使用环境变量 `KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD / KEYSTORE_TYPE`，不要硬编码到仓库。
@@ -114,4 +114,4 @@ cd projects/tickhub
 - 二级页（规则编辑、调试日志）顶栏已接入 `GlassTopAppBar` + 自有 backdrop 采样层，与主页面一致；登录/规则编辑/日志各自持有 backdrop，避免采样主页面残留内容。
 - 「给作者打Call」入口在设置-关于，使用 `ArrowPreference` + `Gift` Symbol 图标，点开为 `GlassDialog` 展示 `R.drawable.author_reward_code` 赞赏码，中英双语。
 - `docs/TickHub-开发需求文档.md` 是产品需求源，UI 方案文档在工作区 `docs/` 下，未全部复制到本仓库；本文件是当前交接摘要。
-- 正式版尚未发布，当前只到 beta10。
+- 正式版尚未发布，当前只到 beta11。

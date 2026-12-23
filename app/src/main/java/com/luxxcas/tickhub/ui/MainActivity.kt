@@ -38,10 +38,10 @@ import com.luxxcas.tickhub.util.t
 import com.luxxcas.tickhub.ui.theme.TickHubTheme
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
-import top.yukonga.miuix.kmp.icon.symbol.Recent
-import top.yukonga.miuix.kmp.icon.symbol.Settings
-import top.yukonga.miuix.kmp.icon.symbol.Tasks
+import top.yukonga.miuix.kmp.icon.symbol.Folder
+import top.yukonga.miuix.kmp.icon.symbol.Repair2
+import top.yukonga.miuix.kmp.icon.symbol.Schedule
+import top.yukonga.miuix.kmp.icon.symbol.Waiting
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
@@ -158,13 +158,6 @@ private fun TickHubApp() {
                         onCreateRule = { backStack.add(Route.RuleEditNew) },
                         onEditRule = { backStack.add(Route.RuleEdit(it)) },
                         onOpenLogs = { backStack.add(Route.LogViewer) },
-                        onOpenRepos = { backStack.add(Route.Repos) },
-                    )
-                }
-                entry<Route.Repos>(swipeDismiss = NavSwipeDirection.LeftToRight) {
-                    ReposHost(
-                        vm = repoVm,
-                        onBack = { backStack.removeLastOrNull() },
                     )
                 }
                 entry<Route.RuleEditNew>(swipeDismiss = NavSwipeDirection.LeftToRight) {
@@ -209,39 +202,33 @@ private fun MainScreen(
     onCreateRule: () -> Unit,
     onEditRule: (Rule) -> Unit,
     onOpenLogs: () -> Unit,
-    onOpenRepos: () -> Unit,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     // Tabs are switched by navigation clicks, not horizontal swipes: the
     var currentPage by rememberSaveable { mutableIntStateOf(0) }
     // One scroll behavior per page: switching tabs must not inherit the
     // previous page's collapsed/overscroll state.
-    val homeScrollBehavior = rememberCollapsingTopBar()
+    val reposScrollBehavior = rememberCollapsingTopBar()
     val rulesScrollBehavior = rememberCollapsingTopBar()
     val historyScrollBehavior = rememberCollapsingTopBar()
     val settingsScrollBehavior = rememberCollapsingTopBar()
     // Shell only routes. Each page controller owns its UI state, top-bar
     // actions and content — no god-shell state, no scattered top-bar helpers.
-    val homePage = rememberHomePageController(ruleVm, historyVm, repoVm).also {
-        it.onOpenRepos = onOpenRepos
-    }
+    val reposPage = rememberReposPageController(repoVm)
     val rulesPage = rememberRulesPageController(ruleVm, repoVm).also { it.onCreateRule = onCreateRule }
     val historyPage = rememberHistoryPageController(historyVm)
     val settingsPage = rememberSettingsPageController(settingsVm).also {
         it.onOpenLogs = onOpenLogs
-        it.onOpenRepos = onOpenRepos
     }
 
     // Dashboard-first IA: the daily job of a scheduler is "what runs next",
     // not repo config. Repo setup moved to a sub-page reached from home/settings.
-    val labels = listOf(t("概览"), t("任务"), t("记录"), t("设置"))
-    // Line-style symbols at a light weight — the outline aesthetic Miuix uses.
-    val lineWeight = top.yukonga.miuix.kmp.symbol.SymbolWeights.Light
+    val labels = listOf(t("仓库"), t("任务"), t("记录"), t("设置"))
     val icons = listOf(
-        MiuixIcons.Symbol.HomeScreen.toImageVector(lineWeight),
-        MiuixIcons.Symbol.Tasks.toImageVector(lineWeight),
-        MiuixIcons.Symbol.Recent.toImageVector(lineWeight),
-        MiuixIcons.Symbol.Settings.toImageVector(lineWeight),
+        MiuixIcons.Symbol.Folder.toImageVector(),
+        MiuixIcons.Symbol.Schedule.toImageVector(),
+        MiuixIcons.Symbol.Waiting.toImageVector(),
+        MiuixIcons.Symbol.Repair2.toImageVector(),
     )
     val navItems = labels.mapIndexed { index, label ->
         GlassNavigationItem(icon = icons[index], label = label, contentDescription = label)
@@ -254,9 +241,9 @@ private fun MainScreen(
         topBar = {
             when (currentPage) {
                 0 -> CollapsingTopBar(
-                    title = t("概览"),
-                    scrollBehavior = homeScrollBehavior,
-                    actions = { homePage.TopBarActions() },
+                    title = t("仓库与工作流"),
+                    scrollBehavior = reposScrollBehavior,
+                    actions = { reposPage.TopBarActions() },
                 )
                 1 -> CollapsingTopBar(
                     title = t("任务"),
@@ -281,7 +268,7 @@ private fun MainScreen(
                 selectedIndex = currentPage,
                 onSelect = { index ->
                     if (index != currentPage) {
-                        homePage.resetTransientState()
+                        reposPage.resetTransientState()
                         rulesPage.resetTransientState()
                         historyPage.resetTransientState()
                         settingsPage.resetTransientState()
@@ -299,49 +286,13 @@ private fun MainScreen(
         // Record the FULL canvas (including the area behind the floating bars)
         // so glass bars refract real content. Pages receive the insets as their
         // own content padding; bars live in the Scaffold, outside this layer.
-        Box(
-            Modifier
-                .fillMaxSize()
-                .layerBackdrop(backdrop)
-                .background(MiuixTheme.colorScheme.surface),
-        ) {
+        PageCanvas(backdrop) {
             when (currentPage) {
-                0 -> homePage.Content(homeScrollBehavior, contentPadding)
+                0 -> reposPage.Content(reposScrollBehavior, contentPadding)
                 1 -> rulesPage.Content(rulesScrollBehavior, contentPadding, onEditRule)
                 2 -> historyPage.Content(historyScrollBehavior, contentPadding)
                 3 -> settingsPage.Content(settingsScrollBehavior, contentPadding)
             }
-        }
-    }
-}
-
-/**
- * Host for the repo/workflow setup sub-page. It is a configuration step, not a
- * daily destination, so it lives behind a pushed route with its own glass bar.
- */
-@Composable
-private fun ReposHost(vm: RepoViewModel, onBack: () -> Unit) {
-    val scrollBehavior = rememberCollapsingTopBar()
-    val controller = rememberReposPageController(vm)
-    val fallbackBackdrop = rememberAppGlassBackdrop()
-    val backdrop = LocalGlassBackdrop.current ?: fallbackBackdrop
-    top.yukonga.miuix.kmp.basic.Scaffold(
-        containerColor = MiuixTheme.colorScheme.surface,
-        topBar = {
-            CollapsingTopBar(
-                title = t("仓库与工作流"),
-                scrollBehavior = scrollBehavior,
-                actions = { controller.TopBarActions() },
-            )
-        },
-    ) { padding ->
-        Box(
-            Modifier
-                .fillMaxSize()
-                .layerBackdrop(backdrop)
-                .background(MiuixTheme.colorScheme.surface),
-        ) {
-            controller.Content(scrollBehavior, padding)
         }
     }
 }

@@ -3,7 +3,6 @@ package com.luxxcas.tickhub.ui
  * Rule list screen and PageController: grouping, enable/disable, reorder, multi-select, edit and manual trigger.
  */
 
-import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.basic.Card
 import com.luxxcas.tickhub.util.t
 
@@ -126,7 +125,7 @@ fun RulesTopBarActions(
             },
             description = t("全选"),
         ) {
-            Icon(imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(SymbolWeights.Light), contentDescription = null)
+            Icon(imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(), contentDescription = null)
         }
         GlassBarAction(
             onClick = {
@@ -136,13 +135,13 @@ fun RulesTopBarActions(
             },
             description = t("删除"),
         ) {
-            Icon(imageVector = MiuixIcons.Symbol.Delete.toImageVector(SymbolWeights.Light), contentDescription = null)
+            Icon(imageVector = MiuixIcons.Symbol.Delete.toImageVector(), contentDescription = null)
         }
         GlassBarAction(
             onClick = { state.multiSelect = false; state.selectedIds = emptySet() },
             description = t("取消"),
         ) {
-            Icon(imageVector = MiuixIcons.Symbol.Close1.toImageVector(SymbolWeights.Light), contentDescription = null)
+            Icon(imageVector = MiuixIcons.Symbol.Close1.toImageVector(), contentDescription = null)
         }
     } else {
         if (rules.isNotEmpty()) {
@@ -150,12 +149,12 @@ fun RulesTopBarActions(
                 onClick = { state.multiSelect = true; state.selectedIds = emptySet() },
                 description = t("多选"),
             ) {
-                Icon(imageVector = MiuixIcons.Symbol.MultiSelect.toImageVector(SymbolWeights.Light), contentDescription = null)
+                Icon(imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(), contentDescription = null)
             }
         }
         if (canCreateRule) {
             GlassBarAction(onClick = onCreateRule, description = t("新建规则")) {
-                Icon(imageVector = MiuixIcons.Symbol.Add.toImageVector(SymbolWeights.Light), contentDescription = null)
+                Icon(imageVector = MiuixIcons.Symbol.Add.toImageVector(), contentDescription = null)
             }
         }
     }
@@ -238,9 +237,9 @@ fun RulesScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(contentPadding)
             .padding(horizontal = 16.dp)
             .nestedScroll(scrollBehavior.nestedScrollConnection),
+        contentPadding = contentPadding,
     ) {
             item {
                 if (selectedWorkflows.isEmpty()) {

@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import top.yukonga.miuix.kmp.basic.Card
+import androidx.compose.ui.graphics.Brush
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -29,10 +29,35 @@ fun rememberAppGlassBackdrop(): LayerBackdrop = rememberLayerBackdrop(
 )
 
 /**
- * Records the page's opaque surface into the shared backdrop. This is the
- * official sampling layer: plain and opaque, so glass chrome has a clean
- * source and never samples a glass surface of its own.
+ * The recorded canvas behind every page. It is opaque and uses only Miuix
+ * theme roles, with a restrained vertical tonal gradient from `surface` to
+ * `surfaceContainer`. This is the same idea as the official demo's wallpaper:
+ * glass chrome needs real tonal variation to refract, otherwise the top bar's
+ * band and the bottom capsule are invisible against a flat surface. No custom
+ * colours and no colour blobs — just the theme's own surface roles.
  */
+@Composable
+fun PageCanvas(
+    backdrop: LayerBackdrop,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val scheme = MiuixTheme.colorScheme
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .layerBackdrop(backdrop)
+            .background(
+                Brush.verticalGradient(
+                    listOf(scheme.surface, scheme.surfaceContainer, scheme.surface),
+                ),
+            ),
+    ) {
+        content()
+    }
+}
+
+/** Plain opaque recording layer for screens without glass chrome (e.g. login). */
 @Composable
 fun PageBackdrop(
     backdrop: LayerBackdrop,

@@ -47,14 +47,21 @@ private fun PickerActions(onConfirm: () -> Unit, onDismiss: () -> Unit) {
 
 /** Time picker in a dialog (hour:minute wheels), avoids occupying the edit page. */
 @Composable
-fun TimePickerDialog(initial: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+fun TimePickerDialog(show: Boolean, initial: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     val parts = initial.split(":")
     var h by remember { mutableStateOf((parts.getOrNull(0)?.toIntOrNull() ?: 8).coerceIn(0, 23)) }
     var m by remember { mutableStateOf((parts.getOrNull(1)?.toIntOrNull() ?: 0).coerceIn(0, 59)) }
+    // Re-seed wheels each time the dialog opens so it reflects the current value.
+    LaunchedEffect(show) {
+        if (show) {
+            h = (parts.getOrNull(0)?.toIntOrNull() ?: 8).coerceIn(0, 23)
+            m = (parts.getOrNull(1)?.toIntOrNull() ?: 0).coerceIn(0, 59)
+        }
+    }
     val hours = (0..23).map { it.toString().padStart(2, '0') }
     val minutes = (0..59).map { it.toString().padStart(2, '0') }
     GlassDialog(
-        show = true,
+        show = show,
         onDismissRequest = onDismiss,
         backdrop = LocalGlassBackdrop.current,
         title = t("选择时间"),
@@ -73,11 +80,12 @@ fun TimePickerDialog(initial: String, onConfirm: (String) -> Unit, onDismiss: ()
 
 /** Interval-days picker in a dialog (1-30). */
 @Composable
-fun IntervalDialog(initial: Int, onConfirm: (Int) -> Unit, onDismiss: () -> Unit) {
+fun IntervalDialog(show: Boolean, initial: Int, onConfirm: (Int) -> Unit, onDismiss: () -> Unit) {
     var n by remember { mutableStateOf(initial.coerceIn(1, 30)) }
+    LaunchedEffect(show) { if (show) n = initial.coerceIn(1, 30) }
     val items = (1..30).map { it.toString() }
     GlassDialog(
-        show = true,
+        show = show,
         onDismissRequest = onDismiss,
         backdrop = LocalGlassBackdrop.current,
         title = t("间隔天数"),
@@ -91,7 +99,7 @@ fun IntervalDialog(initial: Int, onConfirm: (Int) -> Unit, onDismiss: () -> Unit
 
 /** Date picker in a dialog (year/month/day wheels). */
 @Composable
-fun DatePickerDialog(initial: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+fun DatePickerDialog(show: Boolean, initial: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     val today = LocalDate.now()
     val parsed = RuleEngine.parseDate(initial) ?: today
     val years = (today.year..(today.year + 5)).map { it.toString() }
@@ -102,8 +110,16 @@ fun DatePickerDialog(initial: String, onConfirm: (String) -> Unit, onDismiss: ()
     var di by remember { mutableStateOf((parsed.dayOfMonth - 1).coerceIn(0, maxDay - 1)) }
     val days = (1..maxDay).map { it.toString() }
     LaunchedEffect(yi, mi) { di = di.coerceAtMost(maxDay - 1) }
+    LaunchedEffect(show) {
+        if (show) {
+            val p = RuleEngine.parseDate(initial) ?: today
+            yi = (p.year - today.year).coerceIn(0, years.lastIndex)
+            mi = (p.monthValue - 1).coerceIn(0, 11)
+            di = (p.dayOfMonth - 1).coerceIn(0, YearMonth.of(today.year + yi, mi + 1).lengthOfMonth() - 1)
+        }
+    }
     GlassDialog(
-        show = true,
+        show = show,
         onDismissRequest = onDismiss,
         backdrop = LocalGlassBackdrop.current,
         title = t("选择日期"),

@@ -3,7 +3,6 @@ package com.luxxcas.tickhub.ui
  * Repository management screen and its PageController: scan, manage, select workflows and trigger runs.
  */
 
-import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.basic.Card
 import com.luxxcas.tickhub.util.t
 import com.luxxcas.tickhub.util.tFormat
@@ -115,7 +114,7 @@ fun ReposTopBarActions(
                 onClick = { state.multiSelect = true; state.selectedRepoIds = emptySet() },
                 description = t("多选"),
             ) {
-                Icon(imageVector = MiuixIcons.Symbol.MultiSelect.toImageVector(SymbolWeights.Light), contentDescription = null)
+                Icon(imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(), contentDescription = null)
             }
         }
         return
@@ -128,7 +127,7 @@ fun ReposTopBarActions(
         },
         description = t("全选"),
     ) {
-        Icon(imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(SymbolWeights.Light), contentDescription = null)
+        Icon(imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(), contentDescription = null)
     }
     GlassBarAction(
         onClick = {
@@ -138,13 +137,13 @@ fun ReposTopBarActions(
         },
         description = t("删除"),
     ) {
-        Icon(imageVector = MiuixIcons.Symbol.Delete.toImageVector(SymbolWeights.Light), contentDescription = null)
+        Icon(imageVector = MiuixIcons.Symbol.Delete.toImageVector(), contentDescription = null)
     }
     GlassBarAction(
         onClick = { state.multiSelect = false; state.selectedRepoIds = emptySet() },
         description = t("取消"),
     ) {
-        Icon(imageVector = MiuixIcons.Symbol.Close1.toImageVector(SymbolWeights.Light), contentDescription = null)
+        Icon(imageVector = MiuixIcons.Symbol.Close1.toImageVector(), contentDescription = null)
     }
 }
 
@@ -211,14 +210,13 @@ fun ReposScreen(
 
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .padding(contentPadding)
-            .padding(horizontal = 12.dp),
+            .fillMaxSize(),
     ) {
         PullToRefresh(isRefreshing = refreshing, onRefresh = { haptic(); vm.refreshProfile() }) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
                     state = lazyListState,
+                    contentPadding = contentPadding,
                 ) {
                     item {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 14.dp)) {

@@ -7,7 +7,6 @@ package com.luxxcas.tickhub.ui
  * Settings screen and PageController: permissions, language/theme, holidays, feedback, debug log and logout.
  */
 
-import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import com.luxxcas.tickhub.util.t
 
 import android.content.Context
@@ -128,7 +127,7 @@ fun SettingsTopBarActions(vm: SettingsViewModel) {
     val themeLabel = t("切换主题")
     GlassIconButton(onClick = { Haptics.tick(context); vm.cycleTheme() }) {
         Icon(
-            imageVector = MiuixIcons.Symbol.Theme.toImageVector(SymbolWeights.Light),
+            imageVector = MiuixIcons.Symbol.Theme.toImageVector(),
             contentDescription = themeLabel,
         )
     }
@@ -244,10 +243,9 @@ fun SettingsScreen(
     androidx.compose.foundation.lazy.LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(contentPadding)
             .padding(horizontal = 16.dp)
-            .padding(top = 4.dp)
             .nestedScroll(scrollBehavior.nestedScrollConnection),
+        contentPadding = contentPadding,
     ) {
         item {
         Column {
@@ -324,11 +322,7 @@ fun SettingsScreen(
                     summary = t("开关、滑动、拨轮、页面切换的短震动反馈"),
                     switchColors = tickHubSwitchColors(),
                 )
-            }
-            Spacer(Modifier.height(16.dp))
-
-            // China-only statutory holiday calendar — directly above debug log.
-            Card(modifier = Modifier.fillMaxWidth()) {
+                // China-only statutory holiday calendar.
                 SwitchPreference(
                     checked = holidayEnabled,
                     onCheckedChange = { vm.setHolidayEnabled(it) },
@@ -336,13 +330,9 @@ fun SettingsScreen(
                     summary = t("开启后可选用法定工作日/节假日周期，关闭则停用"),
                     switchColors = tickHubSwitchColors(),
                 )
-            }
-            Spacer(Modifier.height(16.dp))
-
-            // Text area opens the log page; the switch stays independent.
-            val openLogsLabel = t("打开调试日志")
-            val debugLogSwitchLabel = t("调试日志开关")
-            Card(modifier = Modifier.fillMaxWidth()) {
+                // Text area opens the log page; the switch stays independent.
+                val openLogsLabel = t("打开调试日志")
+                val debugLogSwitchLabel = t("调试日志开关")
                 BasicComponent(
                     title = t("调试日志"),
                     summary = t("点此查看/导出日志，分享前请检查隐私信息"),
@@ -357,19 +347,11 @@ fun SettingsScreen(
                         )
                     },
                 )
-            }
-            Spacer(Modifier.height(16.dp))
-
-            Card(modifier = Modifier.fillMaxWidth()) {
                 BasicComponent(
                     title = t("网络恢复机制"),
                     summary = t("到点唤醒手机，断网最多等 3 分钟，联网后触发"),
                 )
-            }
-            Spacer(Modifier.height(16.dp))
-
-            val curLang by L10n.lang.collectAsState()
-            Card(modifier = Modifier.fillMaxWidth()) {
+                val curLang by L10n.lang.collectAsState()
                 GlassDropdownPreference(
                     title = t("语言"),
                     items = listOf("中文", "English"),
@@ -382,6 +364,10 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(16.dp))
 
+            SmallTitle(
+                text = t("关于项目"),
+                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            )
             Card(modifier = Modifier.fillMaxWidth()) {
                 BasicComponent(
                     title = t("当前版本"),

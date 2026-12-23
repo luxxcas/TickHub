@@ -30,8 +30,4 @@ sealed interface Route : NavKey {
     /** Debug log viewer, pushed from Settings. */
     @Serializable
     data object LogViewer : Route
-
-    /** Repo & workflow setup, pushed from the overview quick action or Settings. */
-    @Serializable
-    data object Repos : Route
 }

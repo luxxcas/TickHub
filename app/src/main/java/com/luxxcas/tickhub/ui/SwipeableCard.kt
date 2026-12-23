@@ -3,7 +3,6 @@ package com.luxxcas.tickhub.ui
  * Glass card with Miuix-aligned interactions: left-swipe delete, top-bar-driven selection mode and explicit drag handle.
  */
 
-import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.basic.Card
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -109,7 +108,7 @@ fun SwipeableCard(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = MiuixIcons.Symbol.Delete.toImageVector(SymbolWeights.Light),
+                            imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
                             contentDescription = t("删除"),
                             modifier = Modifier.size(28.dp),
                             tint = MiuixTheme.colorScheme.error,

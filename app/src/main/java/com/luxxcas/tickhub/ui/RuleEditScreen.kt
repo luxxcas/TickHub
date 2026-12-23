@@ -3,7 +3,6 @@ package com.luxxcas.tickhub.ui
  * Rule editor: grouped workflow/time/cycle/drift preferences with validation and navigation back.
  */
 
-import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import android.widget.Toast
 import com.luxxcas.tickhub.util.t
 import com.luxxcas.tickhub.util.tFormat
@@ -126,7 +125,7 @@ fun RuleEditScreen(
                     if (onBack != null) {
                         GlassIconButton(onClick = onBack) {
                             Icon(
-                                imageVector = MiuixIcons.Symbol.Back.toImageVector(SymbolWeights.Light),
+                                imageVector = MiuixIcons.Symbol.Back.toImageVector(),
                                 contentDescription = com.luxxcas.tickhub.util.L10n.tNow("返回"),
                             )
                         }
@@ -136,12 +135,7 @@ fun RuleEditScreen(
         },
     ) { editPadding ->
         val backdrop = editBackdrop
-        Box(
-            Modifier
-                .fillMaxSize()
-                .layerBackdrop(backdrop)
-                .background(MiuixTheme.colorScheme.surface),
-        ) {
+        PageCanvas(backdrop) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -223,7 +217,7 @@ fun RuleEditScreen(
                     ),
                     endActions = {
                         Icon(
-                            imageVector = MiuixIcons.Symbol.Next.toImageVector(SymbolWeights.Light),
+                            imageVector = MiuixIcons.Symbol.Next.toImageVector(),
                             contentDescription = null,
                             modifier = Modifier.size(width = 10.dp, height = 16.dp),
                             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -401,27 +395,37 @@ fun RuleEditScreen(
             AppButton(onClick = onCancel, modifier = Modifier.weight(1f)) { Text(t("取消")) }
         }
         }
-        }
-    }
-
-    editingSlotIndex?.let { idx ->
+        // Pickers are hosted INSIDE the Miuix Scaffold (GlassDialog requires a
+        // Scaffold host). Driven by `show` so exit animations still run.
         TimePickerDialog(
-            initial = timeSlots[idx],
+            show = editingSlotIndex != null,
+            initial = editingSlotIndex?.let { timeSlots.getOrNull(it) } ?: "08:00",
             onConfirm = { v ->
                 clearError()
-                timeSlots = timeSlots.mapIndexed { i, s -> if (i == idx) v else s }.distinct().sorted()
+                editingSlotIndex?.let { idx ->
+                    timeSlots = timeSlots.mapIndexed { i, s -> if (i == idx) v else s }.distinct().sorted()
+                }
                 editingSlotIndex = null
             },
             onDismiss = { editingSlotIndex = null }
         )
-    }
-    if (showInterval) IntervalDialog(interval, { clearError(); interval = it; showInterval = false }, { showInterval = false })
-    if (showDate) {
-        DatePickerDialog(if (dateTarget == "once") onceDate else startDate, { v ->
-            clearError()
-            if (dateTarget == "once") onceDate = v else startDate = v
-            showDate = false
-        }, { showDate = false })
+        IntervalDialog(
+            show = showInterval,
+            initial = interval,
+            onConfirm = { clearError(); interval = it; showInterval = false },
+            onDismiss = { showInterval = false },
+        )
+        DatePickerDialog(
+            show = showDate,
+            initial = if (dateTarget == "once") onceDate else startDate,
+            onConfirm = { v ->
+                clearError()
+                if (dateTarget == "once") onceDate = v else startDate = v
+                showDate = false
+            },
+            onDismiss = { showDate = false },
+        )
+        }
     }
 }
 
