@@ -26,7 +26,6 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
@@ -151,7 +150,7 @@ fun RuleEditScreen(
         ) {
         // ① Workflow selection — collapsible repo rows with the ^v affordance.
         SectionTitle(text = t("① 选择仓库 / 工作流"))
-        Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        TickHubCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
             if (grouped.isEmpty()) {
                 Text(
                     t("还没有纳管的工作流，请先在「仓库」页勾选"),
@@ -198,7 +197,7 @@ fun RuleEditScreen(
 
         // ② Trigger times — each slot is a row with a value and a right arrow.
         SectionTitle(text = t("② 触发时间"))
-        Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        TickHubCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
             timeSlots.forEachIndexed { idx, slot ->
                 // BasicComponent keeps the Miuix look; combinedClickable adds
                 // long-press-to-delete, which miuix components don't expose.
@@ -244,7 +243,7 @@ fun RuleEditScreen(
 
         // ③ Repeat pattern — dropdown value rows with the ^v affordance.
         SectionTitle(text = t("③ 重复周期"))
-        Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        TickHubCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
             val repeatTypes = RuleType.entries.filter { it != RuleType.WEEKDAYS }
             val repeatLabels = repeatTypes.map { t(RULE_TYPE_LABELS[it] ?: it.name) }
             WindowDropdownPreference(
@@ -308,7 +307,7 @@ fun RuleEditScreen(
 
         // ④ Random drift — dropdown value row with the ^v affordance.
         SectionTitle(text = t("④ 随机漂移"))
-        Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        TickHubCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
             val driftOptions = listOf(0, 10, 30, 60)
             val driftLabels = driftOptions.map { if (it == 0) t("不漂移") else "$it" + t("分") }
             WindowDropdownPreference(

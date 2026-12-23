@@ -231,7 +231,7 @@ private fun LogCardContent(log: TriggerLog) {
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.padding(horizontal = 8.dp))
-            Text(label, color = color, style = MiuixTheme.textStyles.subtitle)
+            Text(label, color = color, style = MiuixTheme.textStyles.headline1)
         }
         if (log.repoFullName.isNotBlank()) {
             Text(

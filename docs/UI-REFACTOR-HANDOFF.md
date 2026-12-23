@@ -1,6 +1,6 @@
 # TickHub UI 重构交接说明
 
-> 当前状态：`1.2.0-beta14 / versionCode 1020014`，已用与线上一致的正式签名构建并安装在真机验证。未发布正式版。
+> 当前状态：`1.2.0-beta15 / versionCode 1020015`，已用与线上一致的正式签名构建并安装在真机验证。未发布正式版。
 
 ## 0. 信息架构（beta10 重构）
 
@@ -18,11 +18,15 @@
 - **图标空心线性**：Miuix Symbol 是空心与实心混合的符号集，必须逐个挑选空心无填充字形。当前导航用 `Folder / Notes / Waiting / Settings`，主题切换用 `Background`；字重保持默认 Regular。
 - **多选态**：移除所有左滑删除，统一右上角选择按钮进入；`SelectableCard` 勾选框在卡片右侧，卡片只缩短右侧、不缩放，标题单行省略，开关与蓝字入口保留并随缩短左移；官方 `Checkbox` 保持 26.dp（不要缩放），顶栏圆钮保留 3.dp 间距。
 - **数字轮盘**：`HapticNumberPicker`（移植自 NotiLab，基于官方 NumberPicker 视觉与手势结构，按原始手势位移逐格触发 TEXT_HANDLE_MOVE 触感，惯性/拖动偏移限制在合法区间，避免快速滑动出现空白或数字飞出）；`title1` SemiBold 加粗。新建规则起始日期年份范围 `今年..今年+4`（5 年），查看/编辑已建规则时年份范围扩展包含原设置年份，显示不受影响。
-- **复选框尺寸（自主设计）**：官方 `Checkbox` 为 26.dp 圆形，项目统一 `graphicsLayer(scale = 0.78f)` 缩至约 20.dp，一级页选择态与二级页通过 `BasicComponent + AppCheckbox` 保持一致。
+- **复选框尺寸（自主设计）**：官方 `Checkbox` 为 26.dp 圆形，项目统一 `graphicsLayer(scale = 20f / 26f)` 缩至 20.dp，与 Miuix `Switch` 内 20.dp 白色圆点完全一致；一级页选择态与二级页 `BasicComponent + AppCheckbox` 保持一致。
+- **页面底色 #F3F3F3（自主设计）**：取色器从原版 HyperOS 设置页截图提取：页面底 #F3F3F3、卡片 #FFFFFF、分区标题 #909CAC、蓝色 #4980F7、OFF 开关 #E5E5E5。仅覆盖页面底色 `HyperOsLightPageSurface`，其余沿用 Miuix 官方色板；深色仍为 `surface` #000000 / Card #242424。
+- **三模式主题图标（自主借用 MD3）**：Miuix Symbol 无亮/暗/自动三模式图标，单独借用 Material Design 3 官方 `brightness_medium` 矢量图 `res/drawable/ic_theme_mode.xml`。
+- **圆角点击反馈（规范修正）**：`TickHubCard` 与 `SelectableCard` 在点击层应用 `Modifier.clip(RoundedCornerShape(16.dp))`，与 `CardDefaults.CornerRadius` 一致，消除默认矩形涟漪在圆角处露出的灰色方角。
+- **开关行交互（规范修正）**：不使用 `SwitchPreference`（整行点击会拨动开关），改用 `BasicComponent + AppSwitch` 仅开关本身触发；「启用 / 纳管」标签放开关左侧、`body2` 字号、`align(CenterVertically)` 与开关重心水平对齐。
 - **页面灰白配色（自主设计，取自原版 HyperOS 截图）**：浅色页面底 `#F3F3F3`、卡片 `#FFFFFF`、分区标题 `#909CAC`、蓝色 `#4980F7`、OFF 开关 `#E5E5E5`；仅覆盖页面底色，其余沿用 Miuix 官方色板。深色沿用 `surface #000000` / Card `#242424`。
-- **主题切换图标**：`Level`（半明半暗圆形），表达亮色/暗色/自动三模式。
+- **主题切换图标**：借用 MD3 `brightness_medium`（见上）。
 - **检查更新**：仅提供正式版（`prerelease == true` 过滤），测试版不推送给用户。
-- **节假日开关反馈**：点击即刻 Toast「正在拉取节假日数据…」，专用 6s/8s 超时客户端 + 当年/次年并行请求，返回结果 Toast + 通知；不再出现长时间无反馈。
+- **节假日开关反馈与数据源**：点击即刻 Toast「正在拉取节假日数据…」，专用 6s/8s 超时客户端 + 当年/次年并行请求；数据源优先 `fastly.jsdelivr.net/gh/NateScarlet/holiday-cn@master/{year}.json`，回退 `raw.githubusercontent.com` 与 `gh.geekertao.top`；反馈一次性消费（`consumeHolidayFeedback()`），切换标签不会重播旧提示。
 - **分区小标题（沿用 NotiLab 自主设计标准）**：页面不设水平 padding，卡片各自 `12.dp` 水平边距，卡片内文字在 `28.dp`；`SectionTitle` 用 Miuix `SmallTitle` 字号/颜色，`insideMargin = PaddingValues(start = 28.dp, top = 20.dp, end = 28.dp, bottom = 8.dp)`，与卡片内文字左对齐、标题到卡片间距 8.dp、功能区之间由 top 20.dp 拉开。规则页仓库名小标题同样使用该标准。
 - **下拉刷新**：`PullToRefresh(contentPadding = contentPadding, topAppBarScrollBehavior = scrollBehavior, refreshTexts = ...)`，指示器落在顶栏与内容之间；文案「下拉刷新工作流」。
 - **检查更新**：`/releases/latest` 会忽略预发布并停在旧稳定版，必须用 `/releases?per_page=30` 选最高版本并带 prerelease 比较。

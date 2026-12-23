@@ -326,20 +326,30 @@ private fun RuleCardContent(
         else -> t(RULE_TYPE_LABELS[rule.type] ?: rule.type.name)
     }
 
-    // BasicComponent supplies Miuix's title/summary inset and action slots;
-    // the card itself only provides the surface. No hand-rolled card padding.
+    val nextText = (rule.effectiveFireAt ?: rule.nextFireAt)?.let {
+        val next = RuleEngine.fromEpochMillis(it)
+        t("下次：") + "${RuleEngine.formatDate(next.toLocalDate())} ${String.format("%02d:%02d", next.hour, next.minute)}"
+    }
+    val holidayWarning = if (
+        nextText == null &&
+        (rule.type == RuleType.LEGAL_HOLIDAY || rule.type == RuleType.LEGAL_WORKDAY)
+    ) t("节假日数据未就绪，请在设置开启「中国法定节假日」") else null
+
+    // Next-run text and the two blue actions share one bottom-aligned row,
+    // keeping the card compact and their baselines aligned.
     BasicComponent(
         modifier = Modifier.fillMaxWidth(),
         endActions = {
+            Text(
+                t("启用"),
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.padding(end = 8.dp).align(Alignment.CenterVertically),
+            )
             AppSwitch(
                 checked = rule.status == RuleStatus.ENABLED,
                 onCheckedChange = onToggle,
                 description = t("启用"),
-            )
-            Text(
-                t("启用"),
-                style = MiuixTheme.textStyles.footnote1,
-                modifier = Modifier.padding(start = 6.dp),
             )
             if (runningStart != null) {
                 Spacer(Modifier.padding(4.dp))
@@ -349,11 +359,19 @@ private fun RuleCardContent(
         bottomAction = {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.Bottom,
             ) {
+                nextText?.let {
+                    Text(
+                        it,
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = MiuixTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).align(Alignment.Bottom),
+                    )
+                } ?: Spacer(Modifier.weight(1f))
                 ActionText(text = t("立即触发"), onClick = onTriggerNow)
-                Spacer(Modifier.padding(2.dp))
                 ActionText(text = t("编辑"), onClick = onEdit)
             }
         },
@@ -364,7 +382,7 @@ private fun RuleCardContent(
             maxLines = if (selectionMode) 1 else 2,
             overflow = TextOverflow.Ellipsis,
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
             "$cycleText · $timeText",
             style = MiuixTheme.textStyles.body2,
@@ -372,25 +390,8 @@ private fun RuleCardContent(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        val nextAt = rule.effectiveFireAt ?: rule.nextFireAt
-        nextAt?.let {
-            val next = RuleEngine.fromEpochMillis(it)
-            Text(
-                t("下次：") + "${RuleEngine.formatDate(next.toLocalDate())} ${String.format("%02d:%02d", next.hour, next.minute)}",
-                style = MiuixTheme.textStyles.footnote2,
-                color = MiuixTheme.colorScheme.primary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        } ?: run {
-            // Legal-holiday rules can have no next date when calendar data is unavailable.
-            if (rule.type == RuleType.LEGAL_HOLIDAY || rule.type == RuleType.LEGAL_WORKDAY) {
-                Text(
-                    t("节假日数据未就绪，请在设置开启「中国法定节假日」"),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.error,
-                )
-            }
+        holidayWarning?.let {
+            Text(it, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.error)
         }
     }
 }

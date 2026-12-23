@@ -129,7 +129,7 @@ fun LogScreen(onBack: (() -> Unit)? = null) {
                         val capsuleMargin = PaddingValues(horizontal = 14.dp, vertical = 0.dp)
                         AppButton(
                             onClick = { reloadLogs() },
-                            colors = ButtonDefaults.buttonColorsPrimary(),
+                            colors = capsuleColors,
                             cornerRadius = 20.dp,
                             minHeight = 40.dp,
                             insideMargin = capsuleMargin,
@@ -152,7 +152,7 @@ fun LogScreen(onBack: (() -> Unit)? = null) {
                             cornerRadius = 20.dp,
                             minHeight = 40.dp,
                             insideMargin = capsuleMargin,
-                        ) { Text(t("分享日志文件")) }
+                        ) { Text(t("分享日志")) }
                         AppButton(
                             onClick = {
                                 AppLogger.clear()

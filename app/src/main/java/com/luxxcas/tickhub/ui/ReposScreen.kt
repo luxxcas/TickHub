@@ -350,9 +350,9 @@ private fun RepoCardContent(
         endActions = {
             Text(
                 t("纳管"),
-                style = MiuixTheme.textStyles.footnote2,
+                style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.padding(end = 6.dp),
+                modifier = Modifier.padding(end = 8.dp).align(Alignment.CenterVertically),
             )
             AppSwitch(
                 checked = managed,

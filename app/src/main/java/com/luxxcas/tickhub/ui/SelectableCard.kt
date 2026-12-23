@@ -4,6 +4,9 @@ package com.luxxcas.tickhub.ui
  * happen only through the action buttons in the glass top bar.
  */
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -60,6 +63,10 @@ fun SelectableCard(
                 .fillMaxWidth()
                 .padding(end = if (showCheckbox) selectWidth else 0.dp)
                 .graphicsLayer { alpha = if (dragging) 0.97f else 1f }
+                // Clip the press indication to the card's squircle corners.
+                .then(
+                    Modifier.clip(RoundedCornerShape(16.dp)),
+                )
                 .clickable(enabled = !dragging) {
                     Haptics.tick(ctx)
                     onClick?.invoke()

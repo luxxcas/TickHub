@@ -3,6 +3,9 @@ package com.luxxcas.tickhub.ui
  * Thin adapters around Miuix primitives: app-wide haptics, official glass dialogs and shared button/checkbox styles.
  */
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import com.luxxcas.tickhub.util.t
 
 import androidx.compose.foundation.clickable
@@ -92,11 +95,10 @@ fun AppCheckbox(
             uncheckedBackgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
             uncheckedForegroundColor = MiuixTheme.colorScheme.surface,
         ),
-        // Self-design: Miuix's stock 26.dp circle feels oversized for dense
-        // selection lists; scale visually to ~20.dp while keeping the stock
-        // internal requiredSize and touch target. Applied uniformly across
-        // every checkbox in the app so sizes never differ between pages.
-        modifier = modifier.graphicsLayer(scaleX = 0.78f, scaleY = 0.78f),
+        // Self-design: match the 20.dp white thumb inside Miuix's Switch
+        // (stock Checkbox is 26.dp, so 20/26 ≈ 0.7692). Keeps stock internal
+        // requiredSize/touch target; applied uniformly to every checkbox.
+        modifier = modifier.graphicsLayer(scaleX = 20f / 26f, scaleY = 20f / 26f),
     )
 }
 
@@ -229,6 +231,32 @@ fun GlassBarAction(
             .semantics { contentDescription = description },
         content = content,
     )
+}
+
+/**
+ * Miuix Card with press-ripple clipped to the exact squircle corners.
+ * Miuix's `BasicComponent` uses `LocalIndication` (a rectangular ripple) for
+ * row clicks; without clipping, pressing a rounded card shows gray square
+ * corners. Wrapping the content in `squircleClip(16.dp)` keeps the feedback
+ * inside the card's rounded silhouette.
+ */
+@Composable
+fun TickHubCard(
+    modifier: Modifier = Modifier,
+    colors: top.yukonga.miuix.kmp.basic.CardColors = top.yukonga.miuix.kmp.basic.CardDefaults.defaultColors(),
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    top.yukonga.miuix.kmp.basic.Card(modifier = modifier, colors = colors) {
+        androidx.compose.foundation.layout.Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    Modifier.clip(RoundedCornerShape(16.dp)),
+                ),
+        ) {
+            androidx.compose.foundation.layout.Column(content = content)
+        }
+    }
 }
 
 /**

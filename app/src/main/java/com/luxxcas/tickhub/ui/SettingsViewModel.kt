@@ -58,6 +58,9 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun resetUpdateState() { _updateState.value = UpdateState.Idle }
 
+    /** Consume the one-shot holiday result toast so tab switches never replay it. */
+    fun consumeHolidayFeedback() { _holidayFeedback.value = null }
+
     fun cycleTheme() = c.settings.cycleTheme()
 
     fun logout() = c.logout()

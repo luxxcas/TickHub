@@ -45,7 +45,6 @@ import com.luxxcas.tickhub.util.t
 import com.luxxcas.tickhub.util.tFormat
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
@@ -84,7 +83,7 @@ fun LoginScreen(state: LoginUiState, vm: AuthViewModel, configured: Boolean) {
         Spacer(Modifier.height(24.dp))
 
         if (!configured) {
-            Card(
+            TickHubCard(
                 colors = CardDefaults.defaultColors(
                     color = MiuixTheme.colorScheme.errorContainer,
                     contentColor = MiuixTheme.colorScheme.onErrorContainer,
@@ -122,7 +121,7 @@ fun LoginScreen(state: LoginUiState, vm: AuthViewModel, configured: Boolean) {
             }
         } else if (state.userCode != null) {
             val code = state.userCode!!
-            Card(modifier = Modifier.fillMaxWidth()) {
+            TickHubCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(t("在浏览器输入此设备码"), style = MiuixTheme.textStyles.headline1)
                     Spacer(Modifier.height(12.dp))

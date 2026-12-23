@@ -54,7 +54,6 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
@@ -63,10 +62,8 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Folder
 import top.yukonga.miuix.kmp.icon.symbol.Gift
-import top.yukonga.miuix.kmp.icon.symbol.Level
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassIconButton
@@ -127,9 +124,11 @@ fun SettingsTopBarActions(vm: SettingsViewModel) {
     val themeMode by vm.themeMode.collectAsState()
     val themeLabel = t("切换主题")
     GlassIconButton(onClick = { Haptics.tick(context); vm.cycleTheme() }) {
+        // MD3 brightness_medium: Miuix Symbol has no light/dark/auto icon.
         Icon(
-            imageVector = MiuixIcons.Symbol.Level.toImageVector(),
+            painter = painterResource(com.luxxcas.tickhub.R.drawable.ic_theme_mode),
             contentDescription = themeLabel,
+            tint = MiuixTheme.colorScheme.onBackground,
         )
     }
 }
@@ -209,6 +208,7 @@ fun SettingsScreen(
     val holidayFeedback by vm.holidayFeedback.collectAsState()
     LaunchedEffect(holidayFeedback?.id) {
         holidayFeedback?.let { Toast.makeText(context, it.text, Toast.LENGTH_SHORT).show() }
+        vm.consumeHolidayFeedback()
     }
     val release = (update as? UpdateState.Available)?.release
     MessageDialog(
@@ -258,7 +258,7 @@ fun SettingsScreen(
         item {
         Column {
             SectionTitle(text = t("后台运行"))
-            Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+            TickHubCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                 ArrowPreference(
                     title = t("电池无限制"),
                     summary = if (batteryOptimized) t("⚠ 电池优化开启，定时可能延迟").removePrefix("⚠ ") else t("✓ 已加入电池白名单").removePrefix("✓ "),
@@ -289,7 +289,7 @@ fun SettingsScreen(
             SectionTitle(text = t("其他设置"))
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !notificationGranted) {
-                Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                TickHubCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                     ArrowPreference(
                         title = t("去开启通知权限"),
                         summary = t("未允许通知，执行结果与授权过期提醒不显示"),
@@ -300,35 +300,51 @@ fun SettingsScreen(
                 Spacer(Modifier.height(16.dp))
             }
 
-            Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-                SwitchPreference(
-                    checked = showExec,
-                    onCheckedChange = { vm.setShowExecutionStatus(it) },
+            TickHubCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                BasicComponent(
                     title = t("执行状态监测"),
                     summary = t("触发时显示进度与用时，仅前台刷新"),
-                    switchColors = tickHubSwitchColors(),
+                    endActions = {
+                        AppSwitch(
+                            checked = showExec,
+                            onCheckedChange = { vm.setShowExecutionStatus(it) },
+                            description = t("执行状态监测"),
+                        )
+                    },
                 )
-                SwitchPreference(
-                    checked = runTrack,
-                    onCheckedChange = { vm.setRunTrackingEnabled(it) },
+                BasicComponent(
                     title = t("执行结果通知"),
                     summary = t("任务完成后通知成功或失败，并显示真实用时"),
-                    switchColors = tickHubSwitchColors(),
+                    endActions = {
+                        AppSwitch(
+                            checked = runTrack,
+                            onCheckedChange = { vm.setRunTrackingEnabled(it) },
+                            description = t("执行结果通知"),
+                        )
+                    },
                 )
-                SwitchPreference(
-                    checked = haptics,
-                    onCheckedChange = { vm.setHapticsEnabled(it) },
+                BasicComponent(
                     title = t("触感反馈"),
                     summary = t("开关、滑动、拨轮、页面切换的短震动反馈"),
-                    switchColors = tickHubSwitchColors(),
+                    endActions = {
+                        AppSwitch(
+                            checked = haptics,
+                            onCheckedChange = { vm.setHapticsEnabled(it) },
+                            description = t("触感反馈"),
+                        )
+                    },
                 )
                 // China-only statutory holiday calendar.
-                SwitchPreference(
-                    checked = holidayEnabled,
-                    onCheckedChange = { vm.setHolidayEnabled(it) },
+                BasicComponent(
                     title = t("中国法定节假日"),
                     summary = t("开启后可选用法定工作日/节假日周期，关闭则停用"),
-                    switchColors = tickHubSwitchColors(),
+                    endActions = {
+                        AppSwitch(
+                            checked = holidayEnabled,
+                            onCheckedChange = { vm.setHolidayEnabled(it) },
+                            description = t("中国法定节假日"),
+                        )
+                    },
                 )
                 // Text area opens the log page; the switch stays independent.
                 val openLogsLabel = t("打开调试日志")
@@ -363,7 +379,7 @@ fun SettingsScreen(
                 )
             }
             SectionTitle(text = t("关于项目"))
-            Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+            TickHubCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                 ArrowPreference(
                     title = if (update is UpdateState.Checking) t("正在检查更新…") else t("检查更新"),
                     summary = com.luxxcas.tickhub.BuildConfig.VERSION_NAME,

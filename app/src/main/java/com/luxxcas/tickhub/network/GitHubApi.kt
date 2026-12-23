@@ -336,11 +336,26 @@ class GitHubApi {
             .build()
     }
 
+    /**
+     * NateScarlet/holiday-cn yearly data. CDN first (fast and reliable on
+     * mainland networks), with the original raw GitHub URL and a mirror as
+     * fallbacks. All URLs serve the same file; no custom JSON parsing needed.
+     */
     suspend fun fetchHolidayYear(year: Int): ApiResult<com.luxxcas.tickhub.data.HolidayYearData> =
         withContext(Dispatchers.IO) {
-            val url = "https://raw.githubusercontent.com/NateScarlet/holiday-cn/master/$year.json"
-            val req = Request.Builder().url(url).header("User-Agent", "TickHub-Android").build()
-            executeJson<com.luxxcas.tickhub.data.HolidayYearData>(req, httpClient = HOLIDAY_CLIENT)
+            val urls = listOf(
+                "https://fastly.jsdelivr.net/gh/NateScarlet/holiday-cn@master/$year.json",
+                "https://raw.githubusercontent.com/NateScarlet/holiday-cn/master/$year.json",
+                "https://gh.geekertao.top/https://raw.githubusercontent.com/NateScarlet/holiday-cn/master/$year.json",
+            )
+            var lastError: ApiResult<com.luxxcas.tickhub.data.HolidayYearData>? = null
+            for (url in urls) {
+                val req = Request.Builder().url(url).header("User-Agent", "TickHub-Android").build()
+                val result = executeJson<com.luxxcas.tickhub.data.HolidayYearData>(req, httpClient = HOLIDAY_CLIENT)
+                if (result is ApiResult.Success) return@withContext result
+                lastError = result
+            }
+            lastError ?: ApiResult.Error("网络错误")
         }
 
     // ---- Helpers ----
