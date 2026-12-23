@@ -23,7 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.luxxcas.tickhub.domain.RuleEngine
-import top.yukonga.miuix.kmp.basic.NumberPicker
+
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.glass.GlassDialog
@@ -67,7 +67,7 @@ fun TimePickerDialog(show: Boolean, initial: String, onConfirm: (String) -> Unit
         title = t("选择时间"),
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            NumberPicker(
+            HapticNumberPicker(
                 value = h,
                 onValueChange = { h = it },
                 range = 0..23,
@@ -75,7 +75,7 @@ fun TimePickerDialog(show: Boolean, initial: String, onConfirm: (String) -> Unit
                 modifier = Modifier.weight(1f),
             )
             Text(":", style = MiuixTheme.textStyles.title1, modifier = Modifier.padding(horizontal = 8.dp))
-            NumberPicker(
+            HapticNumberPicker(
                 value = m,
                 onValueChange = { m = it },
                 range = 0..59,
@@ -102,7 +102,7 @@ fun IntervalDialog(show: Boolean, initial: Int, onConfirm: (Int) -> Unit, onDism
         title = t("间隔天数"),
     ) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            NumberPicker(
+            HapticNumberPicker(
                 value = n,
                 onValueChange = { n = it },
                 range = 1..30,
@@ -113,12 +113,28 @@ fun IntervalDialog(show: Boolean, initial: Int, onConfirm: (Int) -> Unit, onDism
     }
 }
 
-/** Date picker in a dialog (year/month/day wheels). */
+/**
+ * Date picker in a dialog (year/month/day wheels).
+ * [autoRange] is true only when creating a new rule's start date: it offers
+ * the current year through the next 4 years (5 years total). When viewing or
+ * editing an existing rule, the range expands to include the stored date so
+ * the displayed start date is never coerced or altered.
+ */
 @Composable
-fun DatePickerDialog(show: Boolean, initial: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+fun DatePickerDialog(
+    show: Boolean,
+    initial: String,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+    autoRange: Boolean = false,
+) {
     val today = LocalDate.now()
-    val yearRange = today.year..(today.year + 5)
     val parsed = RuleEngine.parseDate(initial) ?: today
+    val yearRange = if (autoRange) {
+        today.year..(today.year + 4)
+    } else {
+        minOf(today.year, parsed.year)..maxOf(today.year + 4, parsed.year)
+    }
     var y by remember { mutableIntStateOf(parsed.year.coerceIn(yearRange)) }
     var mo by remember { mutableIntStateOf(parsed.monthValue.coerceIn(1, 12)) }
     var d by remember { mutableIntStateOf(parsed.dayOfMonth.coerceIn(1, YearMonth.of(parsed.year, parsed.monthValue).lengthOfMonth())) }
@@ -139,19 +155,19 @@ fun DatePickerDialog(show: Boolean, initial: String, onConfirm: (String) -> Unit
         title = t("选择日期"),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            NumberPicker(
+            HapticNumberPicker(
                 value = y,
                 onValueChange = { y = it },
                 range = yearRange,
                 modifier = Modifier.weight(1f),
             )
-            NumberPicker(
+            HapticNumberPicker(
                 value = mo,
                 onValueChange = { mo = it },
                 range = 1..12,
                 modifier = Modifier.weight(1f),
             )
-            NumberPicker(
+            HapticNumberPicker(
                 value = d,
                 onValueChange = { d = it },
                 range = 1..maxDay,

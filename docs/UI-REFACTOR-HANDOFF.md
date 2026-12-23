@@ -1,6 +1,6 @@
 # TickHub UI 重构交接说明
 
-> 当前状态：`1.2.0-beta13 / versionCode 1020013`，已用与线上一致的正式签名构建并安装在真机验证。未发布正式版。
+> 当前状态：`1.2.0-beta14 / versionCode 1020014`，已用与线上一致的正式签名构建并安装在真机验证。未发布正式版。
 
 ## 0. 信息架构（beta10 重构）
 
@@ -17,7 +17,12 @@
 - **渐进透明**：`GlassTopAppBar` 用 `expandable + progressiveBlur + scrollBehavior`，由各页 `nestedScroll` 驱动折叠与背景带。
 - **图标空心线性**：Miuix Symbol 是空心与实心混合的符号集，必须逐个挑选空心无填充字形。当前导航用 `Folder / Notes / Waiting / Settings`，主题切换用 `Background`；字重保持默认 Regular。
 - **多选态**：移除所有左滑删除，统一右上角选择按钮进入；`SelectableCard` 勾选框在卡片右侧，卡片只缩短右侧、不缩放，标题单行省略，开关与蓝字入口保留并随缩短左移；官方 `Checkbox` 保持 26.dp（不要缩放），顶栏圆钮保留 3.dp 间距。
-- **数字轮盘**：统一使用官方 `NumberPicker`（`exponentialDecay(frictionMultiplier=2f)` + spring 吸附、`title1` SemiBold 加粗），不再自定义 LazyColumn 滚轮。
+- **数字轮盘**：`HapticNumberPicker`（移植自 NotiLab，基于官方 NumberPicker 视觉与手势结构，按原始手势位移逐格触发 TEXT_HANDLE_MOVE 触感，惯性/拖动偏移限制在合法区间，避免快速滑动出现空白或数字飞出）；`title1` SemiBold 加粗。新建规则起始日期年份范围 `今年..今年+4`（5 年），查看/编辑已建规则时年份范围扩展包含原设置年份，显示不受影响。
+- **复选框尺寸（自主设计）**：官方 `Checkbox` 为 26.dp 圆形，项目统一 `graphicsLayer(scale = 0.78f)` 缩至约 20.dp，一级页选择态与二级页通过 `BasicComponent + AppCheckbox` 保持一致。
+- **页面灰白配色（自主设计，取自原版 HyperOS 截图）**：浅色页面底 `#F3F3F3`、卡片 `#FFFFFF`、分区标题 `#909CAC`、蓝色 `#4980F7`、OFF 开关 `#E5E5E5`；仅覆盖页面底色，其余沿用 Miuix 官方色板。深色沿用 `surface #000000` / Card `#242424`。
+- **主题切换图标**：`Level`（半明半暗圆形），表达亮色/暗色/自动三模式。
+- **检查更新**：仅提供正式版（`prerelease == true` 过滤），测试版不推送给用户。
+- **节假日开关反馈**：点击即刻 Toast「正在拉取节假日数据…」，专用 6s/8s 超时客户端 + 当年/次年并行请求，返回结果 Toast + 通知；不再出现长时间无反馈。
 - **分区小标题（沿用 NotiLab 自主设计标准）**：页面不设水平 padding，卡片各自 `12.dp` 水平边距，卡片内文字在 `28.dp`；`SectionTitle` 用 Miuix `SmallTitle` 字号/颜色，`insideMargin = PaddingValues(start = 28.dp, top = 20.dp, end = 28.dp, bottom = 8.dp)`，与卡片内文字左对齐、标题到卡片间距 8.dp、功能区之间由 top 20.dp 拉开。规则页仓库名小标题同样使用该标准。
 - **下拉刷新**：`PullToRefresh(contentPadding = contentPadding, topAppBarScrollBehavior = scrollBehavior, refreshTexts = ...)`，指示器落在顶栏与内容之间；文案「下拉刷新工作流」。
 - **检查更新**：`/releases/latest` 会忽略预发布并停在旧稳定版，必须用 `/releases?per_page=30` 选最高版本并带 prerelease 比较。

@@ -132,7 +132,6 @@ object L10n {
         "去开启通知权限" to "Enable notifications",
         "打开调试日志" to "Open debug log",
         "GitHub 服务暂时不可用，请稍后再试" to "GitHub service unavailable, please retry later",
-        "正在扫描仓库与工作流…" to "Scanning…",
         "将立即触发工作流「" to "This will trigger workflow \"",
         "」，确定继续？" to "\". Continue?",
         // ---- rules ----
@@ -309,5 +308,9 @@ object L10n {
         "正在刷新…" to "Refreshing…",
         "刷新完成" to "Refreshed",
         "打开开关开始记录运行日志，点击此项查看详情与导出" to "Turn on to record runtime logs; tap this row to view and export details",
+        "打开记录运行日志，点击此项查看详情与导出" to "Turn on to record runtime logs; tap this row to view details and export",
+        "正在拉取节假日数据…" to "Fetching holiday calendar…",
+        "已成功获取{0}法定节假日" to "Fetched statutory holidays for {0}",
+        "节假日数据拉取失败，请检查网络后重试" to "Failed to fetch holidays; check your connection and retry",
     )
 }

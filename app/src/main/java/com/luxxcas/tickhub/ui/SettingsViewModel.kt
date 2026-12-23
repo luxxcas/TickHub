@@ -35,6 +35,10 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     private val _updateState = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val updateState: StateFlow<UpdateState> = _updateState
 
+    data class HolidayFeedback(val text: String, val id: Long = System.nanoTime())
+    private val _holidayFeedback = MutableStateFlow<HolidayFeedback?>(null)
+    val holidayFeedback: StateFlow<HolidayFeedback?> = _holidayFeedback
+
     fun checkUpdate() {
         if (_updateState.value == UpdateState.Checking) return
         _updateState.value = UpdateState.Checking
@@ -76,9 +80,23 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setLanguage(lang: L10n.Lang) = c.setLanguage(lang)
 
-    /** China-only statutory calendar opt-in: business logic lives in StartupMaintenance. */
+    /** China-only statutory calendar opt-in: immediate in-app feedback + fast bounded fetch. */
     fun setHolidayEnabled(enabled: Boolean) {
-        viewModelScope.launch { maintenance.setHolidayEnabled(enabled) }
+        viewModelScope.launch {
+            if (!enabled) {
+                maintenance.setHolidayEnabled(false)
+                return@launch
+            }
+            _holidayFeedback.value = HolidayFeedback(L10n.tNow("正在拉取节假日数据…"))
+            val years = maintenance.setHolidayEnabled(true)
+            val text = if (years.isNotEmpty()) {
+                val yearText = years.sorted().joinToString(L10n.tNow("、")) { "${it}${L10n.tNow("年")}" }
+                L10n.tFormat("已成功获取{0}法定节假日", listOf(yearText))
+            } else {
+                L10n.tNow("节假日数据拉取失败，请检查网络后重试")
+            }
+            _holidayFeedback.value = HolidayFeedback(text)
+        }
     }
 
     fun refreshHolidays() {

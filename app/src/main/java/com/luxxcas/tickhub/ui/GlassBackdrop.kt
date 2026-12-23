@@ -25,16 +25,19 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 val LocalGlassBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 
 /**
- * Page canvas role from Miuix's official palette — no custom colors.
- * Light uses `surfaceContainerHigh` (#F0F0F0) against the default `Card` fill
- * `surfaceContainer` (#FFFFFF) for a clear gray/white separation (official
- * `surface` #F7F7F7 is only 8/255 apart). Dark uses `surface` (#000000)
- * against Card `surfaceContainer` (#242424).
+ * Self-design page canvas calibrated from the original HyperOS settings
+ * screenshot (sampled with a color picker): page background #F3F3F3,
+ * card foreground #FFFFFF, section title #909CAC, blue #4980F7,
+ * OFF switch track #E5E5E5. Only the page background is overridden —
+ * Miuix's other roles stay within a few RGB units of the sampled values.
+ * Dark theme keeps Miuix `surface` (#000000) against Card #242424.
  */
+private val HyperOsLightPageSurface = Color(0xFFF3F3F3)
+
 @Composable
 fun pageSurface(): Color {
     val scheme = MiuixTheme.colorScheme
-    return if (scheme.surface.luminance() < 0.5f) scheme.surface else scheme.surfaceContainerHigh
+    return if (scheme.surface.luminance() < 0.5f) scheme.surface else HyperOsLightPageSurface
 }
 
 @Composable

@@ -11,6 +11,8 @@ import com.luxxcas.tickhub.data.HolidayYearData
 import com.luxxcas.tickhub.domain.HolidayRules
 import com.luxxcas.tickhub.network.ApiResult
 import com.luxxcas.tickhub.network.GitHubApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -113,12 +115,17 @@ object HolidayCalendar {
         val fetchedYears = mutableSetOf<String>()
         val successYears = mutableListOf<Int>()
         val api = GitHubApi()
-        for (year in targets) {
-            if (!force && fetched.contains(year.toString()) && all.any { it.year == year && it.days.isNotEmpty() }) {
-                successYears.add(year) // already have this year, no network needed
-                continue
-            }
-            when (val result = api.fetchHolidayYear(year)) {
+        val toFetch = targets.filterNot { year ->
+            !force && fetched.contains(year.toString()) && all.any { it.year == year && it.days.isNotEmpty() }
+        }
+        successYears.addAll(targets - toFetch.toSet())
+        // Fetch current + next year in parallel so a slow/unreachable raw host
+        // cannot double the user's wait (bounded by the short HOLIDAY_CLIENT timeout).
+        val results = coroutineScope {
+            toFetch.map { year -> async { year to api.fetchHolidayYear(year) } }.map { it.await() }
+        }
+        for ((year, result) in results) {
+            when (result) {
                 is ApiResult.Success -> {
                     val data = result.data
                     if (data.days.isEmpty()) {

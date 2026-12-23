@@ -327,11 +327,20 @@ class GitHubApi {
     }
 
     /** Fetch a year's Chinese holiday data from holiday-cn (State Council notices). */
+    /** Holiday data is opt-in and needs fast, definite feedback on toggle. */
+    private val HOLIDAY_CLIENT: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(6, TimeUnit.SECONDS)
+            .readTimeout(8, TimeUnit.SECONDS)
+            .writeTimeout(8, TimeUnit.SECONDS)
+            .build()
+    }
+
     suspend fun fetchHolidayYear(year: Int): ApiResult<com.luxxcas.tickhub.data.HolidayYearData> =
         withContext(Dispatchers.IO) {
             val url = "https://raw.githubusercontent.com/NateScarlet/holiday-cn/master/$year.json"
             val req = Request.Builder().url(url).header("User-Agent", "TickHub-Android").build()
-            executeJson<com.luxxcas.tickhub.data.HolidayYearData>(req)
+            executeJson<com.luxxcas.tickhub.data.HolidayYearData>(req, httpClient = HOLIDAY_CLIENT)
         }
 
     // ---- Helpers ----
@@ -361,9 +370,12 @@ class GitHubApi {
         }
     }
 
-    private inline fun <reified T> executeJson(req: Request): ApiResult<T> {
+    private inline fun <reified T> executeJson(
+        req: Request,
+        httpClient: OkHttpClient = client,
+    ): ApiResult<T> {
         return try {
-            client.newCall(req).execute().use { response ->
+            httpClient.newCall(req).execute().use { response ->
                 val raw = response.body?.string().orEmpty()
                 if (!response.isSuccessful) {
                     ApiResult.Error(

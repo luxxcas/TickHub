@@ -8,9 +8,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * GitHub Releases based update check. Uses the releases list (not
- * `/releases/latest`, which ignores prereleases and would stick to the old
- * stable v1.1.1 while the app ships betas). No auth required for public repos.
+ * GitHub Releases based update check. Users only receive stable releases;
+ * prereleases are internal beta builds and are excluded from update prompts.
  */
 object UpdateChecker {
     data class Release(val version: String, val notes: String, val url: String)
@@ -29,7 +28,8 @@ object UpdateChecker {
             var best: Release? = null
             for (i in 0 until arr.length()) {
                 val json = arr.getJSONObject(i)
-                if (json.optBoolean("draft", false)) continue
+                // Betas are for internal testing only; never offer them to users.
+                if (json.optBoolean("draft", false) || json.optBoolean("prerelease", false)) continue
                 val tag = json.optString("tag_name", "").trim()
                 if (tag.isEmpty()) continue
                 val release = Release(

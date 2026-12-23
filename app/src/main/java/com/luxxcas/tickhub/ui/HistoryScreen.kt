@@ -215,28 +215,24 @@ private fun LogCardContent(log: TriggerLog) {
         }
         else -> null
     }
-    BasicComponent(
-        modifier = Modifier.fillMaxWidth(),
-        endActions = {
-            Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
-                Text(label, color = color, style = MiuixTheme.textStyles.subtitle)
-                durationText?.let {
-                    Text(
-                        it,
-                        style = MiuixTheme.textStyles.footnote2,
-                        color = MiuixTheme.colorScheme.primary,
-                    )
-                }
-            }
-        },
-    ) {
+    BasicComponent(modifier = Modifier.fillMaxWidth()) {
         val names = log.workflowNames.ifEmpty { listOfNotNull(log.workflowName.takeIf { it.isNotBlank() }) }
-        Text(
-            if (names.isEmpty()) t("工作流") else names.joinToString(t("、")),
-            style = MiuixTheme.textStyles.headline1,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        // Status shares the top edge with the large title; duration shares the
+        // bottom edge with the "实际：…" footnote in the row below.
+        androidx.compose.foundation.layout.Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = androidx.compose.ui.Alignment.Top,
+        ) {
+            Text(
+                if (names.isEmpty()) t("工作流") else names.joinToString(t("、")),
+                style = MiuixTheme.textStyles.headline1,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.padding(horizontal = 8.dp))
+            Text(label, color = color, style = MiuixTheme.textStyles.subtitle)
+        }
         if (log.repoFullName.isNotBlank()) {
             Text(
                 log.repoFullName.split("/").lastOrNull() ?: log.repoFullName,
@@ -250,12 +246,25 @@ private fun LogCardContent(log: TriggerLog) {
             style = MiuixTheme.textStyles.footnote2,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
-        log.firedAt?.let {
-            Text(
-                t("实际：") + formatEpoch(it),
-                style = MiuixTheme.textStyles.footnote2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
+        androidx.compose.foundation.layout.Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = androidx.compose.ui.Alignment.Bottom,
+        ) {
+            log.firedAt?.let {
+                Text(
+                    t("实际：") + formatEpoch(it),
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.weight(1f),
+                )
+            } ?: Spacer(Modifier.weight(1f))
+            durationText?.let {
+                Text(
+                    it,
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = MiuixTheme.colorScheme.primary,
+                )
+            }
         }
         log.errorMessage?.let {
             val shown = if (log.errorKey != null) tFormat(log.errorKey!!, log.errorArgs) else t(it)

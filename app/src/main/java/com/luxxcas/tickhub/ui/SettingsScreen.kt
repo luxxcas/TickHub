@@ -53,6 +53,7 @@ import com.luxxcas.tickhub.util.L10n
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -62,7 +63,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Folder
 import top.yukonga.miuix.kmp.icon.symbol.Gift
-import top.yukonga.miuix.kmp.icon.symbol.Background
+import top.yukonga.miuix.kmp.icon.symbol.Level
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -127,7 +128,7 @@ fun SettingsTopBarActions(vm: SettingsViewModel) {
     val themeLabel = t("切换主题")
     GlassIconButton(onClick = { Haptics.tick(context); vm.cycleTheme() }) {
         Icon(
-            imageVector = MiuixIcons.Symbol.Background.toImageVector(),
+            imageVector = MiuixIcons.Symbol.Level.toImageVector(),
             contentDescription = themeLabel,
         )
     }
@@ -204,6 +205,10 @@ fun SettingsScreen(
             is UpdateState.Available -> state.showReleaseNotes = true
             else -> Unit
         }
+    }
+    val holidayFeedback by vm.holidayFeedback.collectAsState()
+    LaunchedEffect(holidayFeedback?.id) {
+        holidayFeedback?.let { Toast.makeText(context, it.text, Toast.LENGTH_SHORT).show() }
     }
     val release = (update as? UpdateState.Available)?.release
     MessageDialog(
@@ -330,7 +335,7 @@ fun SettingsScreen(
                 val debugLogSwitchLabel = t("调试日志开关")
                 BasicComponent(
                     title = t("调试日志"),
-                    summary = t("打开开关开始记录运行日志，点击此项查看详情与导出"),
+                    summary = t("打开记录运行日志，点击此项查看详情与导出"),
                     onClick = { Haptics.tick(context); onOpenLogs?.invoke() },
                     onClickLabel = openLogsLabel,
                     endActions = {
@@ -395,6 +400,7 @@ fun SettingsScreen(
             Button(
                 onClick = { Haptics.tick(context); state.confirmLogout = true },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                colors = ButtonDefaults.buttonColors(color = scheme.secondary),
             ) { Text(t("退出登录"), color = scheme.primary) }
             // Extra breathing room below the destructive button: the outer
             // bottom inset only covers the nav bar, not visual comfort.

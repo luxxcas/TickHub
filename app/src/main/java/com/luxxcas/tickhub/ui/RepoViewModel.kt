@@ -64,7 +64,10 @@ class RepoViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         if (!scanBusy.compareAndSet(false, true)) return
-        c.authState.setRepo(RepoUiState(scanning = true, messageKey = "正在扫描仓库与工作流…"))
+        // No "scanning…" banner — the button's progress indicator already
+        // communicates the state. Completion notices are shown only for
+        // partial failures and auto-clear after a few seconds.
+        c.authState.setRepo(RepoUiState(scanning = true))
         viewModelScope.launch {
             try {
             val before = c.repository.getRulesOnce().map { it.id }.toSet()

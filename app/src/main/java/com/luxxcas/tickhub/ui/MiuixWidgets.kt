@@ -92,9 +92,11 @@ fun AppCheckbox(
             uncheckedBackgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
             uncheckedForegroundColor = MiuixTheme.colorScheme.surface,
         ),
-        // Keep Miuix's stock 26dp circle so selection checkboxes match
-        // CheckboxPreference and every other official checkbox in the app.
-        modifier = modifier,
+        // Self-design: Miuix's stock 26.dp circle feels oversized for dense
+        // selection lists; scale visually to ~20.dp while keeping the stock
+        // internal requiredSize and touch target. Applied uniformly across
+        // every checkbox in the app so sizes never differ between pages.
+        modifier = modifier.graphicsLayer(scaleX = 0.78f, scaleY = 0.78f),
     )
 }
 
@@ -105,6 +107,9 @@ fun AppButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     colors: ButtonColors = ButtonDefaults.buttonColors(),
+    cornerRadius: androidx.compose.ui.unit.Dp = ButtonDefaults.CornerRadius,
+    minHeight: androidx.compose.ui.unit.Dp = ButtonDefaults.MinHeight,
+    insideMargin: androidx.compose.foundation.layout.PaddingValues = ButtonDefaults.InsideMargin,
     content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
 ) {
     val context = LocalContext.current
@@ -116,6 +121,9 @@ fun AppButton(
         modifier = modifier,
         enabled = enabled,
         colors = colors,
+        cornerRadius = cornerRadius,
+        minHeight = minHeight,
+        insideMargin = insideMargin,
         content = content,
     )
 }

@@ -36,7 +36,6 @@ import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Next
-import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -174,24 +173,21 @@ fun RuleEditScreen(
                 )
                 if (expandedRepo == repoId) {
                     wfs.forEach { wf ->
-                        CheckboxPreference(
+                        top.yukonga.miuix.kmp.basic.BasicComponent(
                             title = wf.name,
                             // Workflows are children of the repo row: render them in the
                             // muted summary colour so they don't compete with repo names.
                             titleColor = top.yukonga.miuix.kmp.basic.BasicComponentDefaults.titleColor(
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             ),
-                            checked = selectedIds.contains(wf.id),
-                            // Our theme's `secondary` is blue (used for status chips), but
-                            // miuix paints UNCHECKED boxes with secondary — override it to
-                            // grey so only selected workflows show a blue box with a tick.
-                            checkboxColors = top.yukonga.miuix.kmp.basic.CheckboxDefaults.checkboxColors(
-                                uncheckedBackgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
-                            ),
-                            // Miuix Checkbox performs its own haptic; no manual tick.
-                            onCheckedChange = { checked ->
-                                clearError()
-                                selectedIds = if (checked) selectedIds + wf.id else selectedIds - wf.id
+                            endActions = {
+                                AppCheckbox(
+                                    checked = selectedIds.contains(wf.id),
+                                    onCheckedChange = { checked ->
+                                        clearError()
+                                        selectedIds = if (checked) selectedIds + wf.id else selectedIds - wf.id
+                                    },
+                                )
                             },
                         )
                     }
@@ -334,7 +330,7 @@ fun RuleEditScreen(
             )
             Spacer(Modifier.height(8.dp))
         }
-        Row(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
             AppButton(onClick = {
                 clearError()
                 when {
@@ -397,8 +393,12 @@ fun RuleEditScreen(
             modifier = Modifier.weight(1f),
             colors = ButtonDefaults.buttonColorsPrimary(),
         ) { Text(t("保存")) }
-            Spacer(Modifier.width(16.dp))
-            AppButton(onClick = onCancel, modifier = Modifier.weight(1f)) { Text(t("取消")) }
+            Spacer(Modifier.width(12.dp))
+            AppButton(
+                onClick = onCancel,
+                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.buttonColors(color = MiuixTheme.colorScheme.secondary),
+            ) { Text(t("取消")) }
         }
         }
         // Pickers are hosted INSIDE the Miuix Scaffold (GlassDialog requires a
@@ -430,6 +430,7 @@ fun RuleEditScreen(
                 showDate = false
             },
             onDismiss = { showDate = false },
+            autoRange = existing == null && dateTarget == "start",
         )
         }
     }

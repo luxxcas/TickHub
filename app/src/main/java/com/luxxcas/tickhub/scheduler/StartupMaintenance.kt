@@ -34,11 +34,11 @@ class StartupMaintenance(app: Application) {
     }
 
     /** China-only 法定假日开关：开则拉数据，关则停用全部 LEGAL_* 规则并撤闹钟。 */
-    suspend fun setHolidayEnabled(enabled: Boolean) {
+    suspend fun setHolidayEnabled(enabled: Boolean): List<Int> {
         c.settings.setHolidayEnabled(enabled)
         if (enabled) {
             // 打开开关只拉数据，不自动恢复规则：是否启用由用户手动决定。
-            refreshHolidays()
+            return refreshHolidays()
         } else {
             // 关闭后 LEGAL_* 规则仍会按缓存假日数据执行，必须一并停用并撤闹钟。
             val legalRules = c.repository.getRulesOnce().filter {
@@ -60,6 +60,7 @@ class StartupMaintenance(app: Application) {
                 if (updated != null) c.alarmScheduler.cancel(rule.id)
             }
         }
+        return emptyList()
     }
 
     /**
@@ -91,7 +92,7 @@ class StartupMaintenance(app: Application) {
     }
 
     /** Force-refresh holiday data from GitHub (settings toggle = explicit update). */
-    suspend fun refreshHolidays() {
+    suspend fun refreshHolidays(): List<Int> {
         val result = HolidayCalendar.refresh(appContext, force = true)
         AppLogger.i("Holiday", "manual refresh result=${result.ok} years=${result.years}")
         // Only mark the year as fetched when NEXT year's data actually arrived;
@@ -103,6 +104,7 @@ class StartupMaintenance(app: Application) {
         // force=true always hits the network: outcome is fetched (0) or failed (2).
         val outcome = if (result.years.isNotEmpty()) 0 else 2
         NotificationHelper.notifyHolidayRefresh(appContext, outcome, manual = true, years = result.years)
+        return result.years
     }
 
     /** Auto-pull next-year holiday data on/after Dec-17 only; posts a result notification. */
