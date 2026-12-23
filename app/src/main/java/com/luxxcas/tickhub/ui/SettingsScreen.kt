@@ -104,13 +104,14 @@ class SettingsPageController(val vm: SettingsViewModel) {
     }
 
     @Composable
-    fun Content(scrollBehavior: ScrollBehavior, contentPadding: PaddingValues) {
+    fun Content(scrollBehavior: ScrollBehavior, contentPadding: PaddingValues, onScrolled: (Boolean) -> Unit) {
         SettingsScreen(
             vm = vm,
             state = state,
             scrollBehavior = scrollBehavior,
             contentPadding = contentPadding,
             onOpenLogs = { onOpenLogs() },
+            onScrolled = onScrolled,
             onOpenRepos = { onOpenRepos() },
         )
     }
@@ -141,6 +142,7 @@ fun SettingsScreen(
     contentPadding: PaddingValues,
     onOpenLogs: (() -> Unit)? = null,
     onOpenRepos: (() -> Unit)? = null,
+    onScrolled: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     val showExec by vm.showExecutionStatusFlow.collectAsState()
@@ -240,11 +242,14 @@ fun SettingsScreen(
     val scheme = MiuixTheme.colorScheme
     // Cards live in a single item — there are few and it keeps the existing
     // card layout intact.
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    LaunchedEffect(listState.canScrollBackward) { onScrolled(listState.canScrollBackward) }
     androidx.compose.foundation.lazy.LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp)
             .nestedScroll(scrollBehavior.nestedScrollConnection),
+        state = listState,
         contentPadding = contentPadding,
     ) {
         item {
@@ -369,17 +374,15 @@ fun SettingsScreen(
                 insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             )
             Card(modifier = Modifier.fillMaxWidth()) {
-                BasicComponent(
-                    title = t("当前版本"),
-                    summary = com.luxxcas.tickhub.BuildConfig.VERSION_NAME,
-                )
                 ArrowPreference(
                     title = if (update is UpdateState.Checking) t("正在检查更新…") else t("检查更新"),
+                    summary = com.luxxcas.tickhub.BuildConfig.VERSION_NAME,
                     enabled = update !is UpdateState.Checking,
                     onClick = { vm.checkUpdate() },
                 )
                 ArrowPreference(
                     title = t("项目地址"),
+                    summary = UpdateChecker.PROJECT_URL.removePrefix("https://"),
                     onClick = { openUrl(context, UpdateChecker.PROJECT_URL) },
                 )
                 ArrowPreference(

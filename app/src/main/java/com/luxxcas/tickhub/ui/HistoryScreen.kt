@@ -83,12 +83,13 @@ class HistoryPageController(val vm: HistoryViewModel) {
     }
 
     @Composable
-    fun Content(scrollBehavior: ScrollBehavior, contentPadding: PaddingValues) {
+    fun Content(scrollBehavior: ScrollBehavior, contentPadding: PaddingValues, onScrolled: (Boolean) -> Unit) {
         HistoryScreen(
             vm = vm,
             state = state,
             scrollBehavior = scrollBehavior,
             contentPadding = contentPadding,
+            onScrolled = onScrolled,
         )
     }
 }
@@ -141,6 +142,7 @@ fun HistoryScreen(
     state: HistoryScreenState,
     scrollBehavior: ScrollBehavior,
     contentPadding: PaddingValues,
+    onScrolled: (Boolean) -> Unit,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val logs by vm.logs.collectAsState(initial = emptyList())
@@ -149,22 +151,28 @@ fun HistoryScreen(
         derivedStateOf { state.selectedIds.filter { id -> logs.any { it.id == id } }.toSet() }
     }
 
-    Column(modifier = Modifier.fillMaxSize().padding(contentPadding).padding(horizontal = 16.dp)) {
-            Text(t("最近 ") + "${logs.size}" + t(" 条记录"), style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-            Spacer(Modifier.height(12.dp))
-
-            if (logs.isEmpty()) {
-                Text(
-                    t("还没有触发记录，创建规则到点后会显示在这里"),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
-            }
-
+    Column(modifier = Modifier.fillMaxSize()) {
+            val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+            androidx.compose.runtime.LaunchedEffect(listState.canScrollBackward) { onScrolled(listState.canScrollBackward) }
             LazyColumn(
-                modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp)
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+                state = listState,
                 contentPadding = contentPadding,
             ) {
+                item {
+                    Text(t("最近 ") + "${logs.size}" + t(" 条记录"), style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                    Spacer(Modifier.height(12.dp))
+                    if (logs.isEmpty()) {
+                        Text(
+                            t("还没有触发记录，创建规则到点后会显示在这里"),
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
+                }
                 items(logs, key = { it.id }) { log ->
                     SwipeableCard(
                         modifier = Modifier.fillMaxWidth(),

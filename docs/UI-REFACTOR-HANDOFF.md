@@ -1,6 +1,6 @@
 # TickHub UI 重构交接说明
 
-> 当前状态：`1.2.0-beta11 / versionCode 1020011`，已用与线上一致的正式签名构建并安装在真机验证。未发布正式版。
+> 当前状态：`1.2.0-beta12 / versionCode 1020012`，已用与线上一致的正式签名构建并安装在真机验证。未发布正式版。
 
 ## 0. 信息架构（beta10 重构）
 
@@ -100,7 +100,7 @@ export JAVA_HOME="D:/VibeCoding/Vibe-WB/.local/jdk21/jdk-21.0.13.1+2"
 export ANDROID_HOME="C:/Users/Lucas.Lu/.workbuddy/tools/android-sdk"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
 cd projects/tickhub
-./gradlew :app:assembleRelease -PversionCode=1020011 -PversionName=1.2.0-beta11
+./gradlew :app:assembleRelease -PversionCode=1020012 -PversionName=1.2.0-beta12
 ```
 
 正式签名使用环境变量 `KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD / KEYSTORE_TYPE`，不要硬编码到仓库。
@@ -114,4 +114,11 @@ cd projects/tickhub
 - 二级页（规则编辑、调试日志）顶栏已接入 `GlassTopAppBar` + 自有 backdrop 采样层，与主页面一致；登录/规则编辑/日志各自持有 backdrop，避免采样主页面残留内容。
 - 「给作者打Call」入口在设置-关于，使用 `ArrowPreference` + `Gift` Symbol 图标，点开为 `GlassDialog` 展示 `R.drawable.author_reward_code` 赞赏码，中英双语。
 - `docs/TickHub-开发需求文档.md` 是产品需求源，UI 方案文档在工作区 `docs/` 下，未全部复制到本仓库；本文件是当前交接摘要。
-- 正式版尚未发布，当前只到 beta11。
+- 正式版尚未发布，当前只到 beta12。
+
+## 0.2 滚动与层次硬约束（beta12）
+
+- 页面画布用 `surface`（浅色 #F7F7F7），默认 `Card` 用 `surfaceContainer`（白色）；**不要把画布渐变到 `surfaceContainer`**，否则卡片与背景同色、层次消失。
+- Scaffold 的 `contentPadding` **只能传给 `LazyColumn` 的 `contentPadding` 参数**，绝不能再叠加在外层 `Column`/`LazyColumn` 的 `modifier.padding` 上（HistoryScreen 曾双重 padding 导致顶部大空白）。横向留白单独用 `modifier.padding(horizontal = X.dp)`。
+- 一级页顶栏用 `CollapsingTopBar`（`expandable = true`），各页把 `listState.canScrollBackward` 经 `onScrolled` 回报给壳层，驱动官方 `GlassTopAppBar(isContentScrolled = ...)` 显式重载；二级页用 `SubPageTopBar`（`expandable = false`）+ `scrollState.value > 0`。
+- 二级页必须 `rememberAppGlassBackdrop()` **自建 backdrop 并用 CompositionLocalProvider 局部提供**，不得复用主壳的 `LocalGlassBackdrop.current`，否则 NavDisplay 转场期间两个页面记录同一 backdrop，出现画面重叠/卡死。

@@ -87,12 +87,13 @@ class ReposPageController(val vm: RepoViewModel) {
     }
 
     @Composable
-    fun Content(scrollBehavior: ScrollBehavior, contentPadding: PaddingValues) {
+    fun Content(scrollBehavior: ScrollBehavior, contentPadding: PaddingValues, onScrolled: (Boolean) -> Unit) {
         ReposScreen(
             vm = vm,
             state = state,
             scrollBehavior = scrollBehavior,
             contentPadding = contentPadding,
+            onScrolled = onScrolled,
         )
     }
 }
@@ -153,6 +154,7 @@ fun ReposScreen(
     state: ReposScreenState,
     scrollBehavior: ScrollBehavior,
     contentPadding: PaddingValues,
+    onScrolled: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     fun haptic() = Haptics.tick(context)
@@ -177,6 +179,7 @@ fun ReposScreen(
         }
     }
     val lazyListState = androidx.compose.foundation.lazy.rememberLazyListState()
+    androidx.compose.runtime.LaunchedEffect(lazyListState.canScrollBackward) { onScrolled(lazyListState.canScrollBackward) }
     val reorderState = sh.calvin.reorderable.rememberReorderableLazyListState(lazyListState) { from, to ->
         if (to.index != 0 && from.index != 0 && repos.isNotEmpty()) {
             val source = (from.index - 1).coerceIn(0, repos.lastIndex)
@@ -214,7 +217,10 @@ fun ReposScreen(
     ) {
         PullToRefresh(isRefreshing = refreshing, onRefresh = { haptic(); vm.refreshProfile() }) {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 12.dp)
+                        .nestedScroll(scrollBehavior.nestedScrollConnection),
                     state = lazyListState,
                     contentPadding = contentPadding,
                 ) {

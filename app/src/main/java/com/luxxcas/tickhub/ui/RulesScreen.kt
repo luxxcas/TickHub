@@ -93,6 +93,7 @@ class RulesPageController(
         scrollBehavior: ScrollBehavior,
         contentPadding: PaddingValues,
         onEditRule: (Rule) -> Unit,
+        onScrolled: (Boolean) -> Unit,
     ) {
         RulesScreen(
             vm = vm,
@@ -100,6 +101,7 @@ class RulesPageController(
             scrollBehavior = scrollBehavior,
             contentPadding = contentPadding,
             onEditRule = onEditRule,
+            onScrolled = onScrolled,
         )
     }
 }
@@ -167,6 +169,7 @@ fun RulesScreen(
     scrollBehavior: ScrollBehavior,
     contentPadding: PaddingValues,
     onEditRule: (Rule) -> Unit = {},
+    onScrolled: (Boolean) -> Unit = {},
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val rules by vm.rules.collectAsState(initial = emptyList())
@@ -233,8 +236,11 @@ fun RulesScreen(
         onDismiss = { state.confirmTrigger = null },
     )
 
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    androidx.compose.runtime.LaunchedEffect(listState.canScrollBackward) { onScrolled(listState.canScrollBackward) }
     // LazyColumn's nested-scroll reaches the shell's collapsing TopAppBar.
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp)

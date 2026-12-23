@@ -3,6 +3,7 @@ package com.luxxcas.tickhub.ui
  * Rule editor: grouped workflow/time/cycle/drift preferences with validation and navigation back.
  */
 
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import android.widget.Toast
 import com.luxxcas.tickhub.util.t
 import com.luxxcas.tickhub.util.tFormat
@@ -113,14 +114,20 @@ fun RuleEditScreen(
 
     // Sub-page owns its own backdrop; the opaque sibling below is the only
     // sampled layer, so the glass top bar and cards never sample themselves.
-    val fallbackBackdrop = rememberAppGlassBackdrop()
-    val editBackdrop = LocalGlassBackdrop.current ?: fallbackBackdrop
+    val scrollBehavior = rememberCollapsingTopBar()
+    val scroll = androidx.compose.foundation.rememberScrollState()
+    val contentScrolled by androidx.compose.runtime.derivedStateOf { scroll.value > 0 }
+    // Own backdrop: never record into the main shell's shared backdrop, which
+    // would self-sample during NavDisplay transitions.
+    val editBackdrop = rememberAppGlassBackdrop()
+    androidx.compose.runtime.CompositionLocalProvider(LocalGlassBackdrop provides editBackdrop) {
     top.yukonga.miuix.kmp.basic.Scaffold(
-        containerColor = MiuixTheme.colorScheme.background,
+        containerColor = MiuixTheme.colorScheme.surface,
         topBar = {
-            GlassTopAppBar(
+            SubPageTopBar(
                 title = if (existing == null) t("新建触发规则") else t("编辑触发规则"),
-                backdrop = editBackdrop,
+                scrollBehavior = scrollBehavior,
+                isContentScrolled = contentScrolled,
                 navigationIcon = {
                     if (onBack != null) {
                         GlassIconButton(onClick = onBack) {
@@ -139,7 +146,8 @@ fun RuleEditScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .verticalScroll(scroll)
                 .padding(editPadding)
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 24.dp),
@@ -426,6 +434,7 @@ fun RuleEditScreen(
             onDismiss = { showDate = false },
         )
         }
+    }
     }
 }
 

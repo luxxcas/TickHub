@@ -212,6 +212,10 @@ private fun MainScreen(
     val rulesScrollBehavior = rememberCollapsingTopBar()
     val historyScrollBehavior = rememberCollapsingTopBar()
     val settingsScrollBehavior = rememberCollapsingTopBar()
+    // Current page's listState.canScrollBackward, reported by the page itself.
+    // Drives the official explicit-overlap GlassTopAppBar overload.
+    var contentScrolled by remember { mutableStateOf(false) }
+    val reportScrolled: (Boolean) -> Unit = { contentScrolled = it }
     // Shell only routes. Each page controller owns its UI state, top-bar
     // actions and content — no god-shell state, no scattered top-bar helpers.
     val reposPage = rememberReposPageController(repoVm)
@@ -243,21 +247,25 @@ private fun MainScreen(
                 0 -> CollapsingTopBar(
                     title = t("仓库与工作流"),
                     scrollBehavior = reposScrollBehavior,
+                    isContentScrolled = contentScrolled,
                     actions = { reposPage.TopBarActions() },
                 )
                 1 -> CollapsingTopBar(
                     title = t("任务"),
                     scrollBehavior = rulesScrollBehavior,
+                    isContentScrolled = contentScrolled,
                     actions = { rulesPage.TopBarActions() },
                 )
                 2 -> CollapsingTopBar(
                     title = t("记录"),
                     scrollBehavior = historyScrollBehavior,
+                    isContentScrolled = contentScrolled,
                     actions = { historyPage.TopBarActions() },
                 )
                 else -> CollapsingTopBar(
                     title = t("设置"),
                     scrollBehavior = settingsScrollBehavior,
+                    isContentScrolled = contentScrolled,
                     actions = { settingsPage.TopBarActions() },
                 )
             }
@@ -272,6 +280,7 @@ private fun MainScreen(
                         rulesPage.resetTransientState()
                         historyPage.resetTransientState()
                         settingsPage.resetTransientState()
+                        contentScrolled = false
                         currentPage = index
                     }
                     com.luxxcas.tickhub.util.Haptics.tick(context)
@@ -288,10 +297,10 @@ private fun MainScreen(
         // own content padding; bars live in the Scaffold, outside this layer.
         PageCanvas(backdrop) {
             when (currentPage) {
-                0 -> reposPage.Content(reposScrollBehavior, contentPadding)
-                1 -> rulesPage.Content(rulesScrollBehavior, contentPadding, onEditRule)
-                2 -> historyPage.Content(historyScrollBehavior, contentPadding)
-                3 -> settingsPage.Content(settingsScrollBehavior, contentPadding)
+                0 -> reposPage.Content(reposScrollBehavior, contentPadding, reportScrolled)
+                1 -> rulesPage.Content(rulesScrollBehavior, contentPadding, onEditRule, reportScrolled)
+                2 -> historyPage.Content(historyScrollBehavior, contentPadding, reportScrolled)
+                3 -> settingsPage.Content(settingsScrollBehavior, contentPadding, reportScrolled)
             }
         }
     }

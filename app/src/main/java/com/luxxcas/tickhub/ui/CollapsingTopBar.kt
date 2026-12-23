@@ -18,19 +18,42 @@ fun rememberCollapsingTopBar(): ScrollBehavior = top.yukonga.miuix.kmp.basic.Miu
 fun CollapsingTopBar(
     title: String,
     scrollBehavior: ScrollBehavior,
+    isContentScrolled: Boolean,
     modifier: Modifier = Modifier,
     actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
 ) {
-    // The overload without isContentScrolled derives overlap from scrollBehavior,
-    // which each page feeds via nestedScroll. progressiveBlur paints the band
-    // that fades in over scrolling content — the HyperOS transparency effect.
+    // Official explicit-overlap overload: listState.canScrollBackward drives the
+    // floating button material and the progressive band, together with
+    // scrollBehavior's title collapse from nestedScroll.
     GlassTopAppBar(
         title = title,
+        isContentScrolled = isContentScrolled,
         modifier = modifier,
         expandable = true,
         progressiveBlur = true,
         backdrop = LocalGlassBackdrop.current,
         scrollBehavior = scrollBehavior,
+        actions = actions,
+    )
+}
+
+/** Compact glass bar for secondary pages (no large-title expansion). */
+@Composable
+fun SubPageTopBar(
+    title: String,
+    scrollBehavior: ScrollBehavior,
+    isContentScrolled: Boolean,
+    navigationIcon: @Composable () -> Unit = {},
+    actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
+) {
+    GlassTopAppBar(
+        title = title,
+        isContentScrolled = isContentScrolled,
+        expandable = false,
+        progressiveBlur = true,
+        backdrop = LocalGlassBackdrop.current,
+        scrollBehavior = scrollBehavior,
+        navigationIcon = navigationIcon,
         actions = actions,
     )
 }

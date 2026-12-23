@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -29,12 +28,12 @@ fun rememberAppGlassBackdrop(): LayerBackdrop = rememberLayerBackdrop(
 )
 
 /**
- * The recorded canvas behind every page. It is opaque and uses only Miuix
- * theme roles, with a restrained vertical tonal gradient from `surface` to
- * `surfaceContainer`. This is the same idea as the official demo's wallpaper:
- * glass chrome needs real tonal variation to refract, otherwise the top bar's
- * band and the bottom capsule are invisible against a flat surface. No custom
- * colours and no colour blobs — just the theme's own surface roles.
+ * The recorded canvas behind every page.
+ *
+ * Uses Miuix `surface` (light #F7F7F7) so the default `Card` fill
+ * (`surfaceContainer`, white) has a clear foreground/background contrast.
+ * A gradient through `surfaceContainer` made cards disappear into the page.
+ * Glass chrome samples this opaque layer; it never samples itself.
  */
 @Composable
 fun PageCanvas(
@@ -42,16 +41,11 @@ fun PageCanvas(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val scheme = MiuixTheme.colorScheme
     Box(
         modifier = modifier
             .fillMaxSize()
             .layerBackdrop(backdrop)
-            .background(
-                Brush.verticalGradient(
-                    listOf(scheme.surface, scheme.surfaceContainer, scheme.surface),
-                ),
-            ),
+            .background(MiuixTheme.colorScheme.surface),
     ) {
         content()
     }

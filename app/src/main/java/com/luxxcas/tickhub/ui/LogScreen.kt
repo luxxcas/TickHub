@@ -3,6 +3,7 @@ package com.luxxcas.tickhub.ui
  * Read-only debug log viewer with refresh/copy/share actions and an official Miuix back icon.
  */
 
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.luxxcas.tickhub.util.t
 
 import android.content.ClipData
@@ -66,17 +67,21 @@ fun LogScreen(onBack: (() -> Unit)? = null) {
         scope.launch { logText = withContext(Dispatchers.IO) { AppLogger.readAll() } }
     }
     val visibleText = remember(logText) { logText.lines().takeLast(500).joinToString("\n") }
+    val scrollBehavior = rememberCollapsingTopBar()
+    val contentScrolled by androidx.compose.runtime.derivedStateOf { scroll.value > 0 }
 
     // Sub-page glass: one backdrop, one opaque sibling layer; the glass top bar
     // samples only that layer, never itself.
-    val fallbackBackdrop = rememberAppGlassBackdrop()
-    val logBackdrop = LocalGlassBackdrop.current ?: fallbackBackdrop
+    // Own backdrop: never record into the main shell's shared backdrop.
+    val logBackdrop = rememberAppGlassBackdrop()
+    androidx.compose.runtime.CompositionLocalProvider(LocalGlassBackdrop provides logBackdrop) {
     Scaffold(
-        containerColor = MiuixTheme.colorScheme.background,
+        containerColor = MiuixTheme.colorScheme.surface,
         topBar = {
-            GlassTopAppBar(
+            SubPageTopBar(
                 title = t("调试日志"),
-                backdrop = logBackdrop,
+                scrollBehavior = scrollBehavior,
+                isContentScrolled = contentScrolled,
                 navigationIcon = {
                     if (onBack != null) {
                         GlassIconButton(onClick = onBack) {
@@ -93,7 +98,13 @@ fun LogScreen(onBack: (() -> Unit)? = null) {
     ) { pad ->
         PageCanvas(logBackdrop) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(pad).padding(horizontal = 16.dp).padding(top = 4.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .verticalScroll(scroll)
+                .padding(pad)
+                .padding(horizontal = 16.dp)
+                .padding(top = 4.dp),
         ) {
             Text(
                 t("记录闹钟注册/触发、网络等待、dispatch 全过程，可导出分析故障"),
@@ -145,12 +156,11 @@ fun LogScreen(onBack: (() -> Unit)? = null) {
                 style = MiuixTheme.textStyles.footnote1.copy(fontFamily = FontFamily.Monospace),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f)
-                    .verticalScroll(scroll)
                     .horizontalScroll(rememberScrollState()),
             )
         }
         }
+    }
     }
 }
 
