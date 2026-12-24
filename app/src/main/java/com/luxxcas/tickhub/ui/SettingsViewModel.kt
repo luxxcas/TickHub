@@ -40,6 +40,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     val holidayFeedback: StateFlow<HolidayFeedback?> = _holidayFeedback
 
     fun checkUpdate() {
+        com.luxxcas.tickhub.util.AppLogger.i("Update", "check start")
         if (_updateState.value == UpdateState.Checking) return
         _updateState.value = UpdateState.Checking
         viewModelScope.launch {
@@ -52,6 +53,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
                     else -> UpdateState.UpToDate
                 }
             }
+            com.luxxcas.tickhub.util.AppLogger.i("Update", "check result=${state.javaClass.simpleName}")
             _updateState.value = state
         }
     }
@@ -88,6 +90,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     /** China-only statutory calendar opt-in: immediate in-app feedback + fast bounded fetch. */
     fun setHolidayEnabled(enabled: Boolean) {
         viewModelScope.launch {
+            com.luxxcas.tickhub.util.AppLogger.i("Holiday", "toggle enabled=$enabled")
             if (!enabled) {
                 maintenance.setHolidayEnabled(false)
                 return@launch

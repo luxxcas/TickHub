@@ -57,7 +57,12 @@ class SettingsState(
     ).also { flow ->
         // debugLog 只由这一处 collect 写入：TickHubApp 不再直接赋值，
         // 默认 false，DataStore 读回后异步校正。
-        scope.launch { flow.collect { com.luxxcas.tickhub.util.AppLogger.enabled = it } }
+        scope.launch {
+            flow.collect {
+                com.luxxcas.tickhub.util.AppLogger.enabled = it
+                if (it) com.luxxcas.tickhub.util.AppLogger.i("Settings", "debug log enabled")
+            }
+        }
     }
 
     /** Cycle 0=light, 1=dark, 2=system. Atomic in DataStore; stateIn mirrors back. */

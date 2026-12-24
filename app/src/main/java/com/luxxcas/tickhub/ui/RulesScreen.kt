@@ -364,7 +364,7 @@ private fun RuleCardContent(
                 nextText?.let {
                     Text(
                         it,
-                        style = MiuixTheme.textStyles.footnote2,
+                        style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.primary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

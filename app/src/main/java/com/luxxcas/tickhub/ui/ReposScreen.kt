@@ -395,6 +395,7 @@ private fun RepoCardContent(
             maxLines = if (selectionMode) 1 else 2,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         )
+        Spacer(Modifier.height(4.dp))
         Text(
             "${if (private) t("私有") else t("公开")} · ${selectedIds.size}/${workflows.size}" + t(" 工作流"),
             style = MiuixTheme.textStyles.body2,

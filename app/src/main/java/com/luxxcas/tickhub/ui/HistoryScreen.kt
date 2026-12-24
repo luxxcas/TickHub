@@ -162,6 +162,7 @@ fun HistoryScreen(
                 contentPadding = contentPadding,
             ) {
                 item {
+                    Spacer(Modifier.height(8.dp))
                     Text(t("最近 ") + "${logs.size}" + t(" 条记录"), style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(start = 28.dp))
                     Spacer(Modifier.height(12.dp))
                     if (logs.isEmpty()) {

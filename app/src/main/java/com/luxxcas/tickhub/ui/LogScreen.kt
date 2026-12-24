@@ -50,8 +50,10 @@ import androidx.compose.foundation.layout.PaddingValues
 @Composable
 fun LogScreen(onBack: (() -> Unit)? = null) {
     val context = LocalContext.current
-    var logText by androidx.compose.runtime.mutableStateOf("")
-    LaunchedEffect(Unit) { logText = withContext(Dispatchers.IO) { AppLogger.readAll() } }
+    var logText by remember { androidx.compose.runtime.mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        logText = withContext(Dispatchers.IO) { AppLogger.readAll() }
+    }
     val scope = rememberCoroutineScope()
     fun reloadLogs() {
         scope.launch { logText = withContext(Dispatchers.IO) { AppLogger.readAll() } }

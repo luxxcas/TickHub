@@ -30,7 +30,11 @@ fun CollapsingTopBar(
         isContentScrolled = isContentScrolled,
         modifier = modifier,
         expandable = true,
-        progressiveBlur = true,
+        // HyperOS-classic progressive transparency: the surface band's alpha
+        // ramps 0→1 with collapsedFraction (same as NotiLab). `progressiveBlur=true`
+        // selects Miuix's newer progressive texture-blur branch, which reads as
+        // a Gaussian blur instead of the transparency fade users expect.
+        progressiveBlur = false,
         backdrop = LocalGlassBackdrop.current,
         scrollBehavior = scrollBehavior,
         actions = actions,
@@ -50,7 +54,11 @@ fun SubPageTopBar(
         title = title,
         isContentScrolled = isContentScrolled,
         expandable = true,
-        progressiveBlur = true,
+        // HyperOS-classic progressive transparency: the surface band's alpha
+        // ramps 0→1 with collapsedFraction (same as NotiLab). `progressiveBlur=true`
+        // selects Miuix's newer progressive texture-blur branch, which reads as
+        // a Gaussian blur instead of the transparency fade users expect.
+        progressiveBlur = false,
         backdrop = LocalGlassBackdrop.current,
         scrollBehavior = scrollBehavior,
         navigationIcon = navigationIcon,

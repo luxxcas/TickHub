@@ -305,7 +305,9 @@ fun ConfirmDialog(
             ) { Text(t("取消"), style = MiuixTheme.textStyles.button) }
             Spacer(Modifier.width(12.dp))
             GlassDialogButton(
-                onClick = { onDismiss(); onConfirm() },
+                // onConfirm BEFORE onDismiss: callers read state (e.g. confirmWf)
+                // that onDismiss clears. Reversing them silently dropped manual triggers.
+                onClick = { onConfirm(); onDismiss() },
                 modifier = Modifier.weight(1f),
                 role = if (danger) GlassDialogButtonRole.Destructive else GlassDialogButtonRole.Primary,
             ) { Text(confirmLabel, style = MiuixTheme.textStyles.button) }
@@ -339,7 +341,7 @@ fun MessageDialog(
                 ) { Text(confirmLabel, style = MiuixTheme.textStyles.button) }
                 Spacer(Modifier.width(12.dp))
                 GlassDialogButton(
-                    onClick = { onDismiss(); onAction() },
+                    onClick = { onAction(); onDismiss() },
                     modifier = Modifier.weight(1f),
                     role = GlassDialogButtonRole.Primary,
                 ) { Text(actionLabel, style = MiuixTheme.textStyles.button) }

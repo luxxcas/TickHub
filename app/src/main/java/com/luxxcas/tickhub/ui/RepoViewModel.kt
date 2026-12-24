@@ -68,6 +68,7 @@ class RepoViewModel(app: Application) : AndroidViewModel(app) {
         // communicates the state. Completion notices are shown only for
         // partial failures and auto-clear after a few seconds.
         c.authState.setRepo(RepoUiState(scanning = true))
+        AppLogger.i("Repo", "scan start")
         viewModelScope.launch {
             try {
             val before = c.repository.getRulesOnce().map { it.id }.toSet()
@@ -77,6 +78,9 @@ class RepoViewModel(app: Application) : AndroidViewModel(app) {
             removed.forEach { c.alarmScheduler.cancel(it) } // no stale alarm for deleted workflows
 
             when (result) {
+                is ApiResult.Success -> AppLogger.i(
+                    "Repo", "scan OK repos=${c.repository.getSnapshotOnce().repos.size} workflows=${c.repository.getSnapshotOnce().workflows.size} removedRules=${removed.size} failedReads=${result.data}"
+                )
                 is ApiResult.Error -> {
                     if (result.isUnauthorized) {
                         c.invalidateSession(SessionReason.TOKEN_REVOKED)
@@ -195,6 +199,7 @@ class RepoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun toggleWorkflow(id: Long, selected: Boolean) {
+        AppLogger.d("Repo", "workflow selection id=$id selected=$selected")
         viewModelScope.launch {
             if (selected) c.repository.setSelected(id, true)
             else cancelAlarmsForRemovedRules { c.repository.setSelected(id, false) }
@@ -202,6 +207,7 @@ class RepoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun toggleManaged(repoId: Long, managed: Boolean) {
+        AppLogger.d("Repo", "repo managed repoId=$repoId managed=$managed")
         viewModelScope.launch {
             if (managed) c.repository.setManaged(repoId, true)
             else cancelAlarmsForRemovedRules { c.repository.setManaged(repoId, false) }
@@ -223,6 +229,7 @@ class RepoViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Manually trigger a single workflow directly (not via a rule). */
     fun triggerWorkflowNow(repoFullName: String, workflowId: Long, workflowName: String) {
+        AppLogger.i("Manual", "trigger start wf=$workflowName")
         val key = "$repoFullName/$workflowId"
         val busy = manualTriggerBusy.computeIfAbsent(key) { AtomicBoolean(false) }
         // Double-tapping confirm must not fire two real workflow_dispatch calls.

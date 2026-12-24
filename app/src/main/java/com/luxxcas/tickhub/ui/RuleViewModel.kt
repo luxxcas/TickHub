@@ -35,6 +35,7 @@ class RuleViewModel(app: Application) : AndroidViewModel(app) {
     val orders get() = c.orders
 
     fun saveRule(rule: Rule) {
+        AppLogger.i("Rule", "save id=${rule.id.take(8)} type=${rule.type} status=${rule.status}")
         viewModelScope.launch {
             val (next, effective) = c.repository.computeNextFire(rule, LocalDateTime.now())
             val base = next?.let { RuleEngine.toEpochMillis(it) }
@@ -76,6 +77,7 @@ class RuleViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun deleteRule(id: String) {
+        AppLogger.i("Rule", "delete id=${id.take(8)}")
         viewModelScope.launch {
             c.alarmScheduler.cancel(id)
             c.repository.deleteRule(id)
@@ -83,6 +85,7 @@ class RuleViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setRuleEnabled(id: String, enabled: Boolean) {
+        AppLogger.i("Rule", "enabled=$enabled id=${id.take(8)}")
         viewModelScope.launch {
             c.repository.setRuleEnabled(id, enabled)
             var rule = c.repository.getRuleOnce(id) ?: return@launch
@@ -115,6 +118,7 @@ class RuleViewModel(app: Application) : AndroidViewModel(app) {
     /** Manually trigger a rule now: log + track, but do NOT advance/reschedule the
      *  user's planned slot (a manual test or extra check-in must not consume it). */
     fun triggerNow(rule: Rule) {
+        AppLogger.i("Rule", "manual trigger id=${rule.id.take(8)}")
         val busy = triggerBusy.computeIfAbsent(rule.id) { AtomicBoolean(false) }
         if (!busy.compareAndSet(false, true)) return // 同一 rule 的重复点击直接丢弃
         DispatchWorker.enqueue(getApplication(), rule.id, System.currentTimeMillis(), isMakeup = false, advance = false)

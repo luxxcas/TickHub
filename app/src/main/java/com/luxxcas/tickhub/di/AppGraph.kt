@@ -61,11 +61,12 @@ class AppGraph private constructor(val app: Application) {
     fun logout() = useCases.logout()
     fun setLanguage(lang: com.luxxcas.tickhub.util.L10n.Lang) = useCases.setLanguage(lang)
 
-    // Repository-backed observable data. DataStore is a cold Flow: convert it
-    // with a plain stateIn and an empty initial value so cold start never blocks
-    // the main thread. A brief empty first frame beats an ANR risk.
+    // Repository-backed observable data. Eagerly subscribed on the application
+    // scope so the StateFlow always holds the latest committed DataStore value.
+    // WhileSubscribed(5_000) dropped the upstream after leaving a tab for >5s,
+    // causing a one-frame empty state (empty hints) on re-entering 任务/记录.
     private fun <T> kotlinx.coroutines.flow.Flow<T>.asState(initial: T): StateFlow<T> =
-        stateIn(appScope, SharingStarted.WhileSubscribed(5_000), initial)
+        stateIn(appScope, SharingStarted.Eagerly, initial)
 
     val snapshot: StateFlow<com.luxxcas.tickhub.data.ScanSnapshot> =
         repository.snapshot.asState(com.luxxcas.tickhub.data.ScanSnapshot())
