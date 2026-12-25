@@ -21,7 +21,7 @@ class TickHubApp : Application() {
         super.onCreate()
         // 语言加载放到统一 appScope 的 IO 线程：不再 runBlocking 阻塞进程启动。
         AppServices.get(this).appScope.launch(Dispatchers.IO) {
-            runCatching { L10n.load(this@TickHubApp) }
+            try { L10n.load(this@TickHubApp) } catch (_: Exception) { }
         }
 
         // debugLog 保持默认 false；真正的开关值只由 SettingsState 的 collect

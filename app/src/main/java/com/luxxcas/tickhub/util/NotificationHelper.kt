@@ -73,7 +73,7 @@ object NotificationHelper {
 
     /** Token revoked (401) — tell the user to sign in again; tapping opens the app. */
     fun notifyAuthExpired(context: Context) {
-        runCatching {
+        try {
             ensureChannel(context, alert = true)
             val nm = context.getSystemService(NotificationManager::class.java)
             val notif = NotificationCompat.Builder(context, CHANNEL_ALERT_ID)
@@ -86,12 +86,12 @@ object NotificationHelper {
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .build()
             nm.notify(2_000_003, notif)
-        }
+        } catch (_: Exception) { /* Notification delivery best-effort. */ }
     }
 
     /** One-time ordinary notification when exact-alarm permission is missing. */
     fun notifyExactAlarmNeeded(context: Context) {
-        runCatching {
+        try {
             ensureChannel(context, alert = false)
             val nm = context.getSystemService(NotificationManager::class.java)
             val notif = NotificationCompat.Builder(context, CHANNEL_RESULT_ID)
@@ -103,14 +103,14 @@ object NotificationHelper {
                 .setAutoCancel(true)
                 .build()
             nm.notify(2_000_004, notif) // fixed id: repeated schedules overwrite, no spam
-        }
+        } catch (_: Exception) { /* Notification delivery best-effort. */ }
     }
 
     /** Holiday-calendar refresh outcome. outcome: 0=fetched new data,
      *  1=already current (no fetch needed), 2=failed. Always called for a
      *  manual toggle so the user gets a definite answer. */
     fun notifyHolidayRefresh(context: Context, outcome: Int, manual: Boolean, years: List<Int> = emptyList()) {
-        runCatching {
+        try {
             ensureChannel(context, alert = false)
             val nm = context.getSystemService(NotificationManager::class.java)
             val (title, text) = when (outcome) {
@@ -136,11 +136,11 @@ object NotificationHelper {
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .build()
             nm.notify(if (manual) 2_000_001 else 2_000_002, notif) // fixed ids: overwrite, no spam
-        }
+        } catch (_: Exception) { /* Notification delivery best-effort. */ }
     }
 
     fun notifyResult(context: Context, idSeed: Int, title: String, message: String, success: Boolean) {
-        runCatching {
+        try {
             // 执行失败走高重要性渠道，成功/普通结果仍走默认渠道
             val alert = !success
             ensureChannel(context, alert = alert)
@@ -156,6 +156,6 @@ object NotificationHelper {
                 .build()
             val safeSeed = (idSeed and 0x7fffffff) % 1_000_000 // avoid overflow past base
             nm.notify(NOTIF_ID_BASE + safeSeed, notif)
-        }
+        } catch (_: Exception) { /* Notification delivery best-effort. */ }
     }
 }

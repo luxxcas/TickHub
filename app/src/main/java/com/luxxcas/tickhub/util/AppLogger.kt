@@ -116,7 +116,7 @@ object AppLogger {
     private fun trim(file: File) {
         synchronized(lock) {
             // 裁剪要整文件重写：先落盘并释放 writer，避免缓冲内容丢失或错位。
-            runCatching { writer?.flush(); writer?.close() }
+            try { writer?.flush(); writer?.close() } catch (_: Exception) { }
             try {
                 val lines = file.readLines()
                 if (lines.size > MAX_LINES) {
@@ -134,7 +134,7 @@ object AppLogger {
     fun readAll(): String = synchronized(lock) {
         val file = logFile ?: return L10n.tNow("日志未初始化")
         // 读之前先 flush，保证导出的是最新内容。
-        runCatching { writer?.flush() }
+        try { writer?.flush() } catch (_: Exception) { }
         try {
             if (file.exists()) file.readText() else L10n.tNow("（暂无日志）")
         } catch (e: Exception) {
@@ -143,9 +143,12 @@ object AppLogger {
     }
 
     fun clear() = synchronized(lock) {
-        runCatching { writer?.flush(); writer?.close() }
-        runCatching { logFile?.writeText("") }
-            .onFailure { Log.e(TAG, "clear log failed: ${it.javaClass.simpleName}") }
+        try { writer?.flush(); writer?.close() } catch (_: Exception) { }
+        try {
+            logFile?.writeText("")
+        } catch (e: Exception) {
+            Log.e(TAG, "clear log failed: ${e.javaClass.simpleName}")
+        }
         reopenWriter()
     }
 

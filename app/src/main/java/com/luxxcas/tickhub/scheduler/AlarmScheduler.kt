@@ -37,16 +37,16 @@ class AlarmScheduler(private val context: Context) {
      *  Logs/dedup always key on [plannedAt]; only the alarm fires at [triggerAt]. */
     fun scheduleWithSlot(rule: Rule, triggerAt: Long, plannedAt: Long) {
         if (rule.status != RuleStatus.ENABLED) return
-        scheduleAt(rule.id, rule.workflowName, triggerAt, plannedAt, false)
+        scheduleAt(rule.id, triggerAt, plannedAt, false)
     }
 
     /** Retry alarm for a failed slot: fires at [triggerAt] but keeps the original
      *  [plannedAt] so logs/dedup stay keyed to the real scheduled slot. */
-    fun scheduleRetry(ruleId: String, workflowName: String, triggerAt: Long, plannedAt: Long) {
-        scheduleAt(ruleId, workflowName, triggerAt, plannedAt, true)
+    fun scheduleRetry(ruleId: String, triggerAt: Long, plannedAt: Long) {
+        scheduleAt(ruleId, triggerAt, plannedAt, true)
     }
 
-    private fun scheduleAt(ruleId: String, workflowName: String, triggerAt: Long, plannedAt: Long, isRetry: Boolean) {
+    private fun scheduleAt(ruleId: String, triggerAt: Long, plannedAt: Long, isRetry: Boolean) {
         // 过期槽静默 return 会让漏签无从诊断；至少留下可搜索的警告。
         if (triggerAt <= System.currentTimeMillis()) {
             AppLogger.w(
@@ -72,7 +72,8 @@ class AlarmScheduler(private val context: Context) {
             }
         }
         val mode = result.getOrDefault("failed")
-        AppLogger.i("Alarm", "schedule rule=${ruleId.take(8)} wf=$workflowName at=$timeStr mode=$mode canExact=$canExact")
+        // 不记录工作流名：私有仓库的工作流名可能含敏感信息（见 AppLogger 安全约定）。
+        AppLogger.i("Alarm", "schedule rule=${ruleId.take(8)} at=$timeStr mode=$mode canExact=$canExact")
         if (mode == "inexact" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !exactAlarmNotified) {
             exactAlarmNotified = true
             // One-time heads-up: exact alarms are off; triggers may be delayed.
@@ -81,11 +82,27 @@ class AlarmScheduler(private val context: Context) {
     }
 
     fun cancel(ruleId: String) {
-        runCatching { alarmManager.cancel(pendingIntentFor(ruleId, 0L)) }
+        try { alarmManager.cancel(pendingIntentFor(ruleId, 0L)) } catch (_: Exception) { }
         AppLogger.i("Alarm", "cancel rule=${ruleId.take(8)}")
     }
 
-    fun cancelAll(ruleIds: List<String>) = ruleIds.forEach { cancel(it) }
+    /**
+     * Restore all enabled rule alarms after process death / reboot. Shared by
+     * BootReceiver and StartupMaintenance so both paths use one authoritative
+     * implementation (including the pending-retry precedence rule).
+     */
+    fun restoreEnabledAlarms(rules: List<Rule>, now: Long = System.currentTimeMillis()) {
+        rules.filter { it.status == RuleStatus.ENABLED }.forEach { rule ->
+            val base = rule.nextFireAt ?: return@forEach
+            // A future persisted retry owns the same PendingIntent identity;
+            // registering the normal slot would clobber it.
+            if (rule.retryAt != null && rule.retryPlannedAt == base && rule.retryAt > now) {
+                scheduleRetry(rule.id, rule.retryAt, base)
+                return@forEach
+            }
+            scheduleWithSlot(rule, triggerAt = rule.effectiveFireAt ?: base, plannedAt = base)
+        }
+    }
 
     fun canScheduleExactAlarms(): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

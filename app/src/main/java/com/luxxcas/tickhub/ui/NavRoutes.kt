@@ -15,7 +15,7 @@ sealed interface Route : NavKey {
     @Serializable
     data object Login : Route
 
-    /** Signed-in shell: single Scaffold + glass bars + horizontal pager. */
+    /** Signed-in shell: single Scaffold + glass bars + four bottom-bar tabs. */
     @Serializable
     data object Main : Route
 

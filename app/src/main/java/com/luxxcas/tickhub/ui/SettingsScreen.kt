@@ -1,10 +1,7 @@
 package com.luxxcas.tickhub.ui
 /**
- * Settings page. Functional partitions use Miuix preference rows on glass cards;
- * the About group carries the project links and the author-support (打Call) entry.
- */
-/**
  * Settings screen and PageController: permissions, language/theme, holidays, feedback, debug log and logout.
+ * Functional partitions use Miuix preference rows on cards; the About group carries project links and the author-support (打Call) entry.
  */
 
 import com.luxxcas.tickhub.util.t
@@ -15,15 +12,15 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -42,7 +39,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
@@ -52,20 +48,21 @@ import com.luxxcas.tickhub.util.Haptics
 import com.luxxcas.tickhub.util.L10n
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
+import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.symbol.Folder
-import top.yukonga.miuix.kmp.icon.symbol.Gift
-import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.basic.VerticalScrollBar
+import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
+import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -78,24 +75,15 @@ class SettingsScreenState {
     var showReward by mutableStateOf(false)
 }
 
-@Composable
-fun rememberSettingsScreenState(): SettingsScreenState = remember { SettingsScreenState() }
-
 /** Owns settings-page UI state plus its top-bar action and content. */
 class SettingsPageController(val vm: SettingsViewModel) {
     val state = SettingsScreenState()
     var onOpenLogs: () -> Unit = {}
-    var onOpenRepos: () -> Unit = {}
 
     fun resetTransientState() {
         state.confirmLogout = false
         state.showReleaseNotes = false
         state.showReward = false
-    }
-
-    @Composable
-    fun TopBarActions() {
-        SettingsTopBarActions(vm)
     }
 
     @Composable
@@ -107,7 +95,6 @@ class SettingsPageController(val vm: SettingsViewModel) {
             contentPadding = contentPadding,
             onOpenLogs = { onOpenLogs() },
             onScrolled = onScrolled,
-            onOpenRepos = { onOpenRepos() },
         )
     }
 }
@@ -116,11 +103,7 @@ class SettingsPageController(val vm: SettingsViewModel) {
 fun rememberSettingsPageController(vm: SettingsViewModel): SettingsPageController =
     remember(vm) { SettingsPageController(vm) }
 
-@Composable
-fun SettingsTopBarActions(vm: SettingsViewModel) {
-    // Theme lives in the 其他设置 dropdown; no top-bar action needed.
-}
-
+@OptIn(ExperimentalScrollBarApi::class)
 @Composable
 fun SettingsScreen(
     vm: SettingsViewModel,
@@ -128,7 +111,6 @@ fun SettingsScreen(
     scrollBehavior: ScrollBehavior,
     contentPadding: PaddingValues,
     onOpenLogs: (() -> Unit)? = null,
-    onOpenRepos: (() -> Unit)? = null,
     onScrolled: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -236,59 +218,62 @@ fun SettingsScreen(
     // card layout intact.
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     LaunchedEffect(listState.canScrollBackward) { onScrolled(listState.canScrollBackward) }
+    Box {
     androidx.compose.foundation.lazy.LazyColumn(
         modifier = Modifier
             .fillMaxSize()
+            .scrollEndHaptic()
+            .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
             .nestedScroll(scrollBehavior.nestedScrollConnection),
+        overscrollEffect = null,
         state = listState,
         contentPadding = contentPadding,
     ) {
         item {
         Column {
-            SectionTitle(text = t("后台运行"))
-            TickHubCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+            SmallTitle(text = t("后台运行"))
+            Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                 ArrowPreference(
                     title = t("电池无限制"),
-                    summary = if (batteryOptimized) t("⚠ 电池优化开启，定时可能延迟").removePrefix("⚠ ") else t("✓ 已加入电池白名单").removePrefix("✓ "),
+                    summary = if (batteryOptimized) t("电池优化开启，定时可能延迟") else t("已加入电池白名单"),
                     summaryColor = BasicComponentDefaults.summaryColor(
                         color = if (batteryOptimized) scheme.error else scheme.primary,
                     ),
-                    onClick = { Haptics.tick(context); openBatterySettings(context) },
+                    onClick = { Haptics.tick(); openBatterySettings(context) },
                 )
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     val alarmManager = context.getSystemService(android.app.AlarmManager::class.java)
                     val canExact = remember(state.resumeTick) { alarmManager?.canScheduleExactAlarms() == true }
                     ArrowPreference(
                         title = t("精确闹钟"),
-                        summary = if (canExact) t("✓ 已允许精确闹钟，触发更准时").removePrefix("✓ ") else t("⚠ 未允许精确闹钟，触发可能延迟数分钟").removePrefix("⚠ "),
+                        summary = if (canExact) t("已允许精确闹钟，触发更准时") else t("未允许精确闹钟，触发可能延迟数分钟"),
                         summaryColor = BasicComponentDefaults.summaryColor(
                             color = if (canExact) scheme.primary else scheme.error,
                         ),
-                        onClick = { Haptics.tick(context); openExactAlarmSettings(context) },
+                        onClick = { Haptics.tick(); openExactAlarmSettings(context) },
                     )
                 }
                 ArrowPreference(
                     title = t("自启动设置"),
                     summary = t("国产 ROM 请开启「自启动」，避免后台被杀"),
-                    onClick = { Haptics.tick(context); openAppDetails(context) },
+                    onClick = { Haptics.tick(); openAppDetails(context) },
                 )
             }
             // Everything else lives under one section, per the consolidated layout.
-            SectionTitle(text = t("其他设置"))
+            SmallTitle(text = t("其他设置"))
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !notificationGranted) {
-                TickHubCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                     ArrowPreference(
                         title = t("去开启通知权限"),
                         summary = t("未允许通知，执行结果与授权过期提醒不显示"),
                         summaryColor = BasicComponentDefaults.summaryColor(color = scheme.error),
-                        onClick = { Haptics.tick(context); openNotificationSettings(context) },
+                        onClick = { Haptics.tick(); openNotificationSettings(context) },
                     )
                 }
-                Spacer(Modifier.height(16.dp))
             }
 
-            TickHubCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+            Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                 BasicComponent(
                     title = t("执行状态监测"),
                     summary = t("触发时显示进度与用时，仅前台刷新"),
@@ -319,9 +304,9 @@ fun SettingsScreen(
                             checked = haptics,
                             onCheckedChange = {
                                 // Miuix Switch invokes onCheckedChange BEFORE its own
-                                // ToggleOn/ToggleOff haptic. Sync the flag immediately so
-                                // turning OFF suppresses that final buzz and turning ON
-                                // produces the first buzz, rather than feeling inverted.
+                                // ToggleOn/ToggleOff haptic. Sync immediately: turning OFF
+                                // suppresses that final buzz (user expects instant silence),
+                                // turning ON produces the first buzz.
                                 com.luxxcas.tickhub.util.Haptics.enabled = it
                                 vm.setHapticsEnabled(it)
                             },
@@ -347,13 +332,12 @@ fun SettingsScreen(
                 BasicComponent(
                     title = t("调试日志"),
                     summary = t("开启后记录运行日志，点击此项查看详情与导出"),
-                    onClick = { Haptics.tick(context); onOpenLogs?.invoke() },
+                    onClick = { Haptics.tick(); onOpenLogs?.invoke() },
                     onClickLabel = openLogsLabel,
                     endActions = {
                         Switch(
                             checked = debugLog,
                             onCheckedChange = { vm.setDebugLogEnabled(it) },
-                            colors = tickHubSwitchColors(),
                             modifier = Modifier.semantics { contentDescription = debugLogSwitchLabel },
                         )
                     },
@@ -382,30 +366,30 @@ fun SettingsScreen(
                     backdrop = LocalGlassBackdrop.current,
                 )
             }
-            SectionTitle(text = t("关于项目"))
-            TickHubCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+            SmallTitle(text = t("关于项目"))
+            Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                 ArrowPreference(
                     title = if (update is UpdateState.Checking) t("正在检查更新…") else t("检查更新"),
                     summary = com.luxxcas.tickhub.BuildConfig.VERSION_NAME,
                     enabled = update !is UpdateState.Checking,
-                    onClick = { vm.checkUpdate() },
+                    onClick = { Haptics.tick(); vm.checkUpdate() },
                 )
                 ArrowPreference(
                     title = t("项目地址"),
                     summary = UpdateChecker.PROJECT_URL.removePrefix("https://"),
-                    onClick = { openUrl(context, UpdateChecker.PROJECT_URL) },
+                    onClick = { Haptics.tick(); openUrl(context, UpdateChecker.PROJECT_URL) },
                 )
                 ArrowPreference(
                     title = t("给作者打Call"),
                     bottomAction = { RewardHint() },
                     holdDownState = state.showReward,
-                    onClick = { Haptics.tick(context); state.showReward = true },
+                    onClick = { Haptics.tick(); state.showReward = true },
                 )
                 if (update is UpdateState.Available) {
                     ArrowPreference(
                         title = t("发现新版本") + " " + update.release.version,
                         summary = t("查看更新日志"),
-                        onClick = { state.showReleaseNotes = true },
+                        onClick = { Haptics.tick(); state.showReleaseNotes = true },
                         endActions = {
                             ActionText(
                                 text = t("在浏览器打开"),
@@ -415,29 +399,33 @@ fun SettingsScreen(
                     )
                 }
             }
-            Spacer(Modifier.height(40.dp))
+            Spacer(Modifier.height(12.dp))
 
             Button(
-                onClick = { Haptics.tick(context); state.confirmLogout = true },
+                onClick = { Haptics.tick(); state.confirmLogout = true },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                colors = ButtonDefaults.buttonColors(color = scheme.secondary),
-            ) { Text(t("退出登录"), color = scheme.primary) }
-            // Extra breathing room below the destructive button: the outer
-            // bottom inset only covers the nav bar, not visual comfort.
-            Spacer(Modifier.height(32.dp))
+            ) { Text(t("退出登录")) }
+            Spacer(Modifier.height(12.dp))
         }
         }
         }
-}
-
-private fun openUrl(context: Context, url: String) {
-    runCatching {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    VerticalScrollBar(
+        adapter = rememberScrollBarAdapter(listState),
+        modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+        trackPadding = contentPadding,
+        topAppBarScrollBehavior = scrollBehavior,
+    )
     }
 }
 
+private fun openUrl(context: Context, url: String) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: Exception) { /* No browser available. */ }
+}
+
 private fun openBatterySettings(context: Context) {
-    runCatching {
+    try {
         val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
                 data = Uri.parse("package:${context.packageName}")
@@ -446,27 +434,27 @@ private fun openBatterySettings(context: Context) {
             data = Uri.parse("package:${context.packageName}")
         }
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }
+    } catch (_: Exception) { /* ROM does not expose this settings screen. */ }
 }
 
 private fun openExactAlarmSettings(context: Context) {
-    runCatching {
+    try {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
                 data = Uri.parse("package:${context.packageName}")
             }
             context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
-    }
+    } catch (_: Exception) { /* ROM does not expose this settings screen. */ }
 }
 
 private fun openAppDetails(context: Context) {
-    runCatching {
+    try {
         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
             data = Uri.parse("package:${context.packageName}")
         }
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }
+    } catch (_: Exception) { /* Settings activity unavailable. */ }
 }
 
 private fun openNotificationSettings(context: Context) {

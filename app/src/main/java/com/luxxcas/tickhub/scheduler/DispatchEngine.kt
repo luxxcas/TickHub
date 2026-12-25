@@ -104,8 +104,15 @@ class DispatchEngine(
                 AppLogger.w("Engine", "catchUp already in progress rule=${rule.id.take(8)} -> skip")
                 continue
             }
-            DispatchWorker.enqueue(context, rule.id, base, isMakeup = true)
-            count++
+            try {
+                DispatchWorker.enqueue(context, rule.id, base, isMakeup = true)
+                count++
+            } catch (e: Exception) {
+                // enqueue throws -> execute() never runs, so release the in-process
+                // marker or this rule would be blocked from catch-up until restart.
+                catchUpInProgress.remove(rule.id)
+                AppLogger.e("Engine", "catchUp enqueue failed rule=${rule.id.take(8)}", e)
+            }
         }
         return count
     }
@@ -219,10 +226,10 @@ class DispatchEngine(
             val (next, effective) = repository.computeNextFire(rule, java.time.LocalDateTime.now())
             val base = next?.let { RuleEngine.toEpochMillis(it) }
             repository.updateRuleFields(rule.id) { cur ->
+                // 并发禁用/完成时不能把旧时区的槽写回，否则重新启用会沿用过期槽。
+                if (cur.status != RuleStatus.ENABLED) return@updateRuleFields cur
                 cur.copy(
-                    // Preserve the LATEST status: a concurrent disable must not be
-                    // resurrected by this recompute.
-                    nextFireAt = base, effectiveFireAt = effective, status = cur.status,
+                    nextFireAt = base, effectiveFireAt = effective,
                     // Clear stale retry state from the old slot — recomputing from
                     // `now` supersedes it; keeping it would leave dirty fields and
                     // could mislead a later sync into re-arming an obsolete retry.
@@ -230,7 +237,9 @@ class DispatchEngine(
                 )
             }?.let { updated ->
                 alarmScheduler.cancel(updated.id)
-                if (base != null && effective != null) alarmScheduler.scheduleWithSlot(updated, effective, base)
+                if (updated.status == RuleStatus.ENABLED && base != null && effective != null) {
+                    alarmScheduler.scheduleWithSlot(updated, effective, base)
+                }
             }
             return TriggerStatus.SKIPPED
         }
@@ -278,9 +287,6 @@ class DispatchEngine(
             return TriggerStatus.FAILED
         }
 
-        // small delay for network stack / DNS to stabilize
-        delay(1_500)
-
         // parse owner/repo from "owner/repo"
         val parts = rule.repoFullName.split("/")
         if (parts.size != 2) {
@@ -316,7 +322,8 @@ class DispatchEngine(
                             is ApiResult.Error -> {
                                 lastError = result.message
                                 lastCode = result.code
-                                AppLogger.w("Engine", "dispatch wfId=$wfId attempt ${attempt + 1} FAILED http=${result.code} errKey=${result.errorKey ?: "unknown"}")
+                                // 不记录服务端原始错误文本，避免私有仓库/账号信息进入调试日志。
+                                AppLogger.w("Engine", "dispatch wfId=$wfId attempt ${attempt + 1} FAILED http=${result.code}")
                                 // Don't waste 1+4+16s retrying non-transient 4xx
                                 // (401 token revoked, 422 bad params, 404 missing).
                                 val code = result.code
@@ -480,31 +487,21 @@ class DispatchEngine(
             )
         } else if (permanent) {
             // Permanent config error: give up this slot cleanly.
-            val (next, effective) = repository.computeNextFire(rule, LocalDateTime.now())
-            if (next == null || effective == null) {
-                com.luxxcas.tickhub.repository.DispatchTransition(completed = true, lastFiredAt = System.currentTimeMillis())
-            } else com.luxxcas.tickhub.repository.DispatchTransition(
-                nextFireAt = RuleEngine.toEpochMillis(next), effectiveFireAt = effective,
-                lastFiredAt = System.currentTimeMillis(),
-                retryAt = null, retryPlannedAt = null, retryFailedWfIds = emptyList()
-            )
+            advanceTransition(rule)
         } else {
             // Transient infra: retry without touching the dispatch FAIL budget,
             // but cap infra retries (M1) so a missing token/never-returning
             // network cannot wake the device every 15min forever.
+            // Only count genuine infra SKIPPED logs (missing token / network
+            // timeout); holiday probe skips must not consume this budget.
             val infraAttempts = logs.count {
-                it.ruleId == rule.id && it.plannedAt == plannedAt && it.status == TriggerStatus.SKIPPED
+                it.ruleId == rule.id && it.plannedAt == plannedAt &&
+                    it.status == TriggerStatus.SKIPPED &&
+                    (it.errorKey == "未登录，token 缺失" || it.errorKey == "等待网络超时（{0}分钟）")
             }
             if (!DispatchPolicy.shouldRetryInfra(infraAttempts)) {
                 AppLogger.w("Engine", "rule=${rule.id.take(8)} slot=$plannedAt infra retries exhausted ($infraAttempts) -> advance")
-                val (next, effective) = repository.computeNextFire(rule, LocalDateTime.now())
-                if (next == null || effective == null) {
-                    com.luxxcas.tickhub.repository.DispatchTransition(completed = true, lastFiredAt = System.currentTimeMillis())
-                } else com.luxxcas.tickhub.repository.DispatchTransition(
-                    nextFireAt = RuleEngine.toEpochMillis(next), effectiveFireAt = effective,
-                    lastFiredAt = System.currentTimeMillis(),
-                    retryAt = null, retryPlannedAt = null, retryFailedWfIds = emptyList()
-                )
+                advanceTransition(rule)
             } else com.luxxcas.tickhub.repository.DispatchTransition(
                 nextFireAt = rule.nextFireAt, effectiveFireAt = rule.effectiveFireAt,
                 lastFiredAt = rule.lastFiredAt,
@@ -635,7 +632,7 @@ class DispatchEngine(
         // a manual trigger with preserveState must not overwrite a retry alarm
         // armed by a concurrent automatic Worker.
         if (updated.retryAt != null && updated.retryPlannedAt != null) {
-            alarmScheduler.scheduleRetry(updated.id, updated.workflowName, updated.retryAt, updated.retryPlannedAt)
+            alarmScheduler.scheduleRetry(updated.id, updated.retryAt, updated.retryPlannedAt)
             return
         }
         scheduleAt(updated, updated.effectiveFireAt ?: updated.nextFireAt ?: return)
@@ -710,23 +707,37 @@ class DispatchEngine(
                 if (finished) return
                 finished = true
                 timeoutRunnable?.let { handler.removeCallbacks(it) }
-                callback?.let { cb -> runCatching { cm.unregisterNetworkCallback(cb) } }
+                callback?.let { cb ->
+                    try { cm.unregisterNetworkCallback(cb) } catch (_: Exception) { }
+                }
                 if (cont.isActive) cont.resume(result)
             }
-            callback = object : ConnectivityManager.NetworkCallback() {
-                override fun onAvailable(network: Network) = finish(true)
+            val cb = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    // Match hasNetwork(): a VPN / captive / non-Internet network
+                    // must not prematurely satisfy the wait.
+                    val caps = cm.getNetworkCapabilities(network)
+                    val usable = caps != null &&
+                        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                        (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
+                            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
+                    if (usable) finish(true)
+                }
             }
-            timeoutRunnable = Runnable { finish(false) }
+            callback = cb
+            val timeout = Runnable { finish(false) }
+            timeoutRunnable = timeout
             val request = NetworkRequest.Builder()
                 .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
                 .build()
             try {
-                cm.registerNetworkCallback(request, callback!!)
+                cm.registerNetworkCallback(request, cb)
             } catch (e: Exception) {
                 finish(false)
                 return@suspendCancellableCoroutine
             }
-            handler.postDelayed(timeoutRunnable!!, timeoutMs)
+            handler.postDelayed(timeout, timeoutMs)
             cont.invokeOnCancellation { finish(false) }
         }
     }

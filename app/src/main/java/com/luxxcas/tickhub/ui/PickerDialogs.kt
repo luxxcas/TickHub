@@ -1,18 +1,15 @@
 package com.luxxcas.tickhub.ui
 /**
- * Time/date/interval pickers used by the rule editor. Uses Miuix's official
- * NumberPicker: exponential-decay inertia, spring snapping, SemiBold title1
- * typography and distance-based fade/scale.
+ * Time/date/interval pickers used by the rule editor. Uses Miuix's official NumberPicker with wrapAround = true.
  */
 
 import com.luxxcas.tickhub.util.t
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,7 +20,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.luxxcas.tickhub.domain.RuleEngine
+import com.luxxcas.tickhub.util.Haptics
 
+import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.glass.GlassDialog
@@ -34,14 +33,16 @@ import java.time.YearMonth
 
 @Composable
 private fun PickerActions(onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         GlassDialogButton(
-            onClick = onDismiss,
+            onClick = { Haptics.tick(); onDismiss() },
             modifier = Modifier.weight(1f),
         ) { Text(t("取消"), style = MiuixTheme.textStyles.button) }
-        Spacer(Modifier.width(12.dp))
         GlassDialogButton(
-            onClick = onConfirm,
+            onClick = { Haptics.tick(); onConfirm() },
             modifier = Modifier.weight(1f),
             role = GlassDialogButtonRole.Primary,
         ) { Text(t("确定"), style = MiuixTheme.textStyles.button) }
@@ -67,18 +68,20 @@ fun TimePickerDialog(show: Boolean, initial: String, onConfirm: (String) -> Unit
         title = t("选择时间"),
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            HapticNumberPicker(
+            NumberPicker(
                 value = h,
                 onValueChange = { h = it },
                 range = 0..23,
+                wrapAround = true,
                 label = { it.toString().padStart(2, '0') },
                 modifier = Modifier.weight(1f),
             )
             Text(":", style = MiuixTheme.textStyles.title1, modifier = Modifier.padding(horizontal = 8.dp))
-            HapticNumberPicker(
+            NumberPicker(
                 value = m,
                 onValueChange = { m = it },
                 range = 0..59,
+                wrapAround = true,
                 label = { it.toString().padStart(2, '0') },
                 modifier = Modifier.weight(1f),
             )
@@ -102,10 +105,11 @@ fun IntervalDialog(show: Boolean, initial: Int, onConfirm: (Int) -> Unit, onDism
         title = t("间隔天数"),
     ) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            HapticNumberPicker(
+            NumberPicker(
                 value = n,
                 onValueChange = { n = it },
                 range = 1..30,
+                wrapAround = true,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -155,22 +159,25 @@ fun DatePickerDialog(
         title = t("选择日期"),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            HapticNumberPicker(
+            NumberPicker(
                 value = y,
                 onValueChange = { y = it },
                 range = yearRange,
+                wrapAround = true,
                 modifier = Modifier.weight(1f),
             )
-            HapticNumberPicker(
+            NumberPicker(
                 value = mo,
                 onValueChange = { mo = it },
                 range = 1..12,
+                wrapAround = true,
                 modifier = Modifier.weight(1f),
             )
-            HapticNumberPicker(
+            NumberPicker(
                 value = d,
                 onValueChange = { d = it },
                 range = 1..maxDay,
+                wrapAround = true,
                 modifier = Modifier.weight(1f),
             )
         }

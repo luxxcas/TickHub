@@ -4,11 +4,9 @@ package com.luxxcas.tickhub.scheduler
  */
 
 import android.content.Context
-import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
@@ -89,20 +87,27 @@ class DispatchWorker(appContext: Context, params: WorkerParameters) : CoroutineW
             )
             val request = OneTimeWorkRequestBuilder<DispatchWorker>()
                 .setInputData(data)
-                // 无网络时不启动 Worker（引擎内仍保留 3 分钟等待与 SKIPPED 重试语义）。
-                .setConstraints(
-                    Constraints.Builder()
-                        .setRequiredNetworkType(NetworkType.CONNECTED)
-                        .build()
-                )
+                // No NetworkType.CONNECTED constraint: DispatchEngine.waitForNetwork
+                // is the authoritative 3-minute network wait. A WorkManager
+                // constraint would defer the Worker without ever running that
+                // wait, breaking the "wake on time, wait up to 3 min offline"
+                // contract and delaying SKIPPED infra retries.
                 .addTag("dispatch-$ruleId")
                 .addTag("tickhub_dispatch_all") // logout cancels ALL queued dispatch work
                 .apply { if (!advance) addTag("manual") }
                 .build()
-            // Unique name includes plannedAt so a manual trigger (now) never
-            // replaces a queued scheduled trigger for a different slot.
+            // 唯一名包含 plannedAt 与触发类别（自动 / 补跑 / 手动）：
+            // alarm 与 catchUp 可能对同一槽先后入队，KEEP 会保留先入队的请求。
+            // 若共用名字，补跑的 isMakeup=true 语义会被自动槽覆盖，导致从 now
+            // 推进而吞掉中间未补的槽。按类别分开后，同槽的两种语义都不会丢失，
+            // 重复 POST 由 DispatchEngine.dispatchingSlots 与日志去重在业务层兜底。
+            val kind = when {
+                !advance -> "manual"
+                isMakeup -> "makeup"
+                else -> "auto"
+            }
             WorkManager.getInstance(context)
-                .enqueueUniqueWork("${UNIQUE_NAME}-$ruleId-$plannedAt", ExistingWorkPolicy.KEEP, request)
+                .enqueueUniqueWork("${UNIQUE_NAME}-$ruleId-$plannedAt-$kind", ExistingWorkPolicy.KEEP, request)
         }
     }
 }

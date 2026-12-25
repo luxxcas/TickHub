@@ -14,4 +14,14 @@ class UpdateCheckerTest {
         assertFalse(UpdateChecker.isNewer("1.0.11", "1.0.12"))
         assertFalse(UpdateChecker.isNewer("v1.0.11", "1.0.11-local"))
     }
+
+    @Test
+    fun `compares prerelease ranks and numbers`() {
+        assertTrue(UpdateChecker.isNewer("1.2.0", "1.2.0-rc9"))
+        assertTrue(UpdateChecker.isNewer("1.2.0-rc1", "1.2.0-beta99"))
+        assertTrue(UpdateChecker.isNewer("1.2.0-beta42", "1.2.0-beta41"))
+        assertTrue(UpdateChecker.isNewer("1.2.0-beta10", "1.2.0-beta9"))
+        assertFalse(UpdateChecker.isNewer("1.2.0-beta9", "1.2.0-beta10"))
+        assertFalse(UpdateChecker.isNewer("1.2.0-beta42", "1.2.0"))
+    }
 }

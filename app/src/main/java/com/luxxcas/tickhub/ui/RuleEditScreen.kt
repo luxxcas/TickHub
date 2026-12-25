@@ -8,8 +8,6 @@ import android.widget.Toast
 import com.luxxcas.tickhub.util.t
 import com.luxxcas.tickhub.util.tFormat
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,15 +17,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.glass.GlassIconButton
-import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -59,6 +56,7 @@ import java.util.UUID
 private val WEEKDAY_LABELS = mapOf(1 to "一", 2 to "二", 3 to "三", 4 to "四", 5 to "五", 6 to "六", 7 to "日")
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Suppress("DEPRECATION") // RuleType.WEEKDAYS is filtered out as a legacy persisted alias.
 @Composable
 fun RuleEditScreen(
     workflows: List<WorkflowItem>,
@@ -119,7 +117,6 @@ fun RuleEditScreen(
     val editBackdrop = rememberAppGlassBackdrop()
     androidx.compose.runtime.CompositionLocalProvider(LocalGlassBackdrop provides editBackdrop) {
     top.yukonga.miuix.kmp.basic.Scaffold(
-        containerColor = pageSurface(),
         topBar = {
             SubPageTopBar(
                 title = if (existing == null) t("新建触发规则") else t("编辑触发规则"),
@@ -127,10 +124,12 @@ fun RuleEditScreen(
                 isContentScrolled = contentScrolled,
                 navigationIcon = {
                     if (onBack != null) {
-                        GlassIconButton(onClick = onBack) {
+                        GlassIconButton(onClick = { Haptics.tick(); onBack() }) {
                             Icon(
                                 imageVector = MiuixIcons.Symbol.Back.toImageVector(),
                                 contentDescription = com.luxxcas.tickhub.util.L10n.tNow("返回"),
+                                modifier = Modifier.size(28.dp),
+                                tint = MiuixTheme.colorScheme.onSurface,
                             )
                         }
                     }
@@ -149,8 +148,8 @@ fun RuleEditScreen(
                 .padding(bottom = 24.dp),
         ) {
         // ① Workflow selection — collapsible repo rows with the ^v affordance.
-        SectionTitle(text = t("① 选择仓库 / 工作流"))
-        TickHubCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        SmallTitle(text = t("① 选择仓库 / 工作流"))
+        Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
             if (grouped.isEmpty()) {
                 Text(
                     t("还没有纳管的工作流，请先在「仓库」页勾选"),
@@ -165,7 +164,7 @@ fun RuleEditScreen(
                     title = repoLabel(repoId),
                     summary = if (selectedCount > 0) "$selectedCount/${wfs.size}" + t(" 已选") else "${wfs.size}" + t(" 个工作流"),
                     onClick = {
-                        Haptics.tick(context)
+                        Haptics.tick()
                         clearError()
                         expandedRepo = if (expandedRepo == repoId) null else repoId
                     },
@@ -193,11 +192,10 @@ fun RuleEditScreen(
                 }
             }
         }
-        Spacer(Modifier.height(16.dp))
 
         // ② Trigger times — each slot is a row with a value and a right arrow.
-        SectionTitle(text = t("② 触发时间"))
-        TickHubCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        SmallTitle(text = t("② 触发时间"))
+        Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
             timeSlots.forEachIndexed { idx, slot ->
                 // BasicComponent keeps the Miuix look; combinedClickable adds
                 // long-press-to-delete, which miuix components don't expose.
@@ -206,7 +204,7 @@ fun RuleEditScreen(
                     summary = slot,
                     modifier = Modifier.combinedClickable(
                         role = androidx.compose.ui.semantics.Role.Button,
-                        onClick = { Haptics.tick(context); clearError(); editingSlotIndex = idx },
+                        onClick = { Haptics.tick(); clearError(); editingSlotIndex = idx },
                         onLongClick = {
                             // combinedClickable already fires a haptic via LocalHapticFeedback
                             // (routed to our tick) — no manual tick, or it vibrates twice.
@@ -230,7 +228,7 @@ fun RuleEditScreen(
                 title = t("添加时间段"),
                 enabled = (timeSlots.map { parseHour(it) }.maxOrNull() ?: -1) < 23,
                 onClick = {
-                    Haptics.tick(context)
+                    Haptics.tick()
                     clearError()
                     val nextHour = (timeSlots.map { parseHour(it) }.maxOrNull() ?: -1) + 1
                     if (nextHour in 0..23) {
@@ -239,11 +237,10 @@ fun RuleEditScreen(
                 },
             )
         }
-        Spacer(Modifier.height(16.dp))
 
         // ③ Repeat pattern — dropdown value rows with the ^v affordance.
-        SectionTitle(text = t("③ 重复周期"))
-        TickHubCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        SmallTitle(text = t("③ 重复周期"))
+        Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
             val repeatTypes = RuleType.entries.filter { it != RuleType.WEEKDAYS }
             val repeatLabels = repeatTypes.map { t(RULE_TYPE_LABELS[it] ?: it.name) }
             WindowDropdownPreference(
@@ -262,7 +259,7 @@ fun RuleEditScreen(
                 RuleType.ONCE -> ArrowPreference(
                     title = t("日期"),
                     summary = onceDate,
-                    onClick = { Haptics.tick(context); clearError(); dateTarget = "once"; showDate = true },
+                    onClick = { Haptics.tick(); clearError(); dateTarget = "once"; showDate = true },
                 )
                 RuleType.WEEKLY -> {
                     Text(
@@ -280,7 +277,7 @@ fun RuleEditScreen(
                                 text = t(WEEKDAY_LABELS[d] ?: d.toString()),
                                 selected = selectedDays.contains(d),
                                 onClick = {
-                                    Haptics.tick(context)
+                                    Haptics.tick()
                                     clearError()
                                     selectedDays = if (selectedDays.contains(d)) selectedDays - d else selectedDays + d
                                 },
@@ -293,22 +290,21 @@ fun RuleEditScreen(
                     ArrowPreference(
                         title = t("间隔天数"),
                         summary = t("每隔 ") + "$interval" + t(" 天（1=每天）"),
-                        onClick = { Haptics.tick(context); clearError(); showInterval = true },
+                        onClick = { Haptics.tick(); clearError(); showInterval = true },
                     )
                     ArrowPreference(
                         title = t("起始日期"),
                         summary = startDate,
-                        onClick = { Haptics.tick(context); clearError(); dateTarget = "start"; showDate = true },
+                        onClick = { Haptics.tick(); clearError(); dateTarget = "start"; showDate = true },
                     )
                 }
                 else -> Unit
             }
         }
-        Spacer(Modifier.height(16.dp))
 
         // ④ Random drift — dropdown value row with the ^v affordance.
-        SectionTitle(text = t("④ 随机漂移"))
-        TickHubCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        SmallTitle(text = t("④ 随机漂移"))
+        Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
             val driftOptions = listOf(0, 10, 30, 60)
             val driftLabels = driftOptions.map { if (it == 0) t("不漂移") else "$it" + t("分") }
             WindowDropdownPreference(
@@ -319,7 +315,7 @@ fun RuleEditScreen(
                 onSelectedIndexChange = { clearError(); driftMinutes = driftOptions[it] },
             )
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(12.dp))
 
         errorKey?.let { key ->
             Text(
@@ -397,7 +393,6 @@ fun RuleEditScreen(
             AppButton(
                 onClick = onCancel,
                 modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColors(color = MiuixTheme.colorScheme.secondary),
             ) { Text(t("取消")) }
         }
         }

@@ -14,12 +14,13 @@ object RepositoryPure {
     private const val EXTRA_TRACKING_CAP = 10
     private const val TRACKING_TTL_MS = 24 * 60 * 60_000L
 
-    /** 按保存的 id 顺序排列，新项追加到末尾，不在当前列表里的 id 自动忽略。 */
+    /** 按保存的 id 顺序排列，新项追加到末尾；失效 id 与重复 id 均忽略，避免卡片重复。 */
     fun <T> applyOrder(list: List<T>, order: List<String>, idOf: (T) -> String): List<T> {
         if (order.isEmpty()) return list
         val byId = list.associateBy(idOf)
-        val head = order.mapNotNull { byId[it] }
-        val tail = list.filter { idOf(it) !in order.toSet() }
+        val seen = HashSet<String>()
+        val head = order.mapNotNull { id -> if (seen.add(id)) byId[id] else null }
+        val tail = list.filter { idOf(it) !in seen }
         return head + tail
     }
 

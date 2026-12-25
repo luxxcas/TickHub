@@ -4,18 +4,15 @@ package com.luxxcas.tickhub.ui
  */
 
 import android.app.Application
-import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.luxxcas.tickhub.di.AppGraph
-import com.luxxcas.tickhub.scheduler.StartupMaintenance
 import com.luxxcas.tickhub.util.L10n
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.concurrent.atomic.AtomicBoolean
 
 /** App settings, startup maintenance (timezone/alarms/catch-up) and holidays. */
 class SettingsViewModel(app: Application) : AndroidViewModel(app) {
@@ -31,6 +28,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     val debugLogFlow: StateFlow<Boolean> get() = c.debugLogFlow
     // SettingsScreen also shows theme switch and logout (shared state via container).
     val themeMode: StateFlow<Int> get() = c.themeMode
+    val prefsReady: StateFlow<Boolean> get() = c.prefsReady
 
     private val _updateState = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val updateState: StateFlow<UpdateState> = _updateState
@@ -65,25 +63,13 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setThemeMode(mode: Int) = c.settings.setThemeMode(mode)
 
-    fun cycleTheme() = c.settings.cycleTheme()
-
     fun logout() = c.logout()
 
-    fun setShowExecutionStatus(enabled: Boolean) {
-        viewModelScope.launch { c.settings.setShowExecutionStatus(enabled) }
-    }
-
-    fun setRunTrackingEnabled(enabled: Boolean) {
-        viewModelScope.launch { c.settings.setRunTrackingEnabled(enabled) }
-    }
-
-    fun setDebugLogEnabled(enabled: Boolean) {
-        viewModelScope.launch { c.settings.setDebugLogEnabled(enabled) }
-    }
-
-    fun setHapticsEnabled(enabled: Boolean) {
-        viewModelScope.launch { c.settings.setHapticsEnabled(enabled) }
-    }
+    // SettingsState owns the appScope launch; no extra viewModelScope wrapper.
+    fun setShowExecutionStatus(enabled: Boolean) = c.settings.setShowExecutionStatus(enabled)
+    fun setRunTrackingEnabled(enabled: Boolean) = c.settings.setRunTrackingEnabled(enabled)
+    fun setDebugLogEnabled(enabled: Boolean) = c.settings.setDebugLogEnabled(enabled)
+    fun setHapticsEnabled(enabled: Boolean) = c.settings.setHapticsEnabled(enabled)
 
     fun setLanguage(lang: L10n.Lang) = c.setLanguage(lang)
 
@@ -115,34 +101,8 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { maintenance.maybeAnnualHolidayRefresh() }
     }
 
-    /**
-     * Serialized startup maintenance with a 60s throttle: cold start fires from
-     * both LaunchedEffect and ON_RESUME, and WorkManager/alarm re-arms must not
-     * trigger a full catch-up storm on every quick resume.
-     * CAS gate keeps a single pass in flight; elapsedRealtime is monotonic.
-     */
-    private val appReadyInFlight = AtomicBoolean(false)
-    private var lastAppReadyAt = 0L
-
-    fun onAppReady() {
-        val now = SystemClock.elapsedRealtime()
-        if (now - lastAppReadyAt < APP_READY_THROTTLE_MS) return
-        // CAS 成功才推进窗口：在途调用（空转）不能延长冷却，否则快速 resume
-        // 会把下一次真正需要维护的入口也一起吞掉。
-        if (!appReadyInFlight.compareAndSet(false, true)) return
-        lastAppReadyAt = now
-        viewModelScope.launch {
-            try {
-                maintenance.onAppReady()
-            } finally {
-                appReadyInFlight.set(false)
-            }
-        }
-    }
-
-    companion object {
-        private const val APP_READY_THROTTLE_MS = 60_000L
-    }
+    /** 进程级串行 + 60s 节流，见 [StartupMaintenance.onAppReadyThrottled]。 */
+    fun onAppReady() = maintenance.onAppReadyThrottled(viewModelScope)
 }
 
 sealed interface UpdateState {

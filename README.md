@@ -2,30 +2,31 @@
 
 [![CI](https://github.com/luxxcas/TickHub/actions/workflows/build-release.yml/badge.svg)](https://github.com/luxxcas/TickHub/actions/workflows/build-release.yml)
 [![Release](https://img.shields.io/github/v/release/luxxcas/TickHub)](https://github.com/luxxcas/TickHub/releases)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Android%2013%2B-green.svg)](#quick-start)
 
 [English](README_EN.md) · 简体中文
 
 **把手机变成 GitHub Actions 的本地定时调度中心。**
 
-GitHub 的 `on.schedule` 在高峰期可能延迟或跳过。TickHub 把“什么时候触发”放到你的手机上：到点调用 GitHub 的 `workflow_dispatch`。工作流仍然写在 GitHub 里，不需要改逻辑。
+GitHub 的 `on.schedule` 在高峰期可能延迟甚至被跳过。TickHub 把「什么时候触发」放到你的手机上：到点由本机调用 GitHub 的 `workflow_dispatch`。工作流代码仍然留在 GitHub，不需要任何改动。
 
 ## 为什么需要 TickHub
 
-- **本地调度**：每天、每周、每隔 N 天、一次性规则，支持多个时间点、随机漂移和法定节假日。
-- **不惧断网**：网络不可用时等待恢复，而不是直接把本次触发判成失败。
-- **错过可补跑**：关机、离线或 App 被清理后恢复时，按规则补上遗漏的触发。
-- **失败可追踪**：区分请求失败和工作流执行失败，重试只覆盖真正失败的工作流。
-- **结果可回看**：记录触发时间、HTTP 状态、耗时和最终结果。
-- **单一触发源**：关闭仓库里的 `on.schedule` 后，TickHub 是唯一的定时入口。
-- **默认低耗**：没有常驻轮询；调试日志默认关闭。
+- **本地精确调度**：每天、每周、每隔 N 天、一次性规则；支持多个时间点、随机漂移和中国法定工作日/节假日。
+- **断网不误判**：到点唤醒后若暂无可用网络，最多等待 3 分钟恢复，而不是直接把本次触发判成失败。
+- **错过可补跑**：关机、离线或 App 被清理后恢复时，按槽位顺序补上遗漏的触发，带上限防刷屏。
+- **失败精准重试**：区分「请求失败」与「工作流执行失败」，重试只覆盖真正失败的工作流；响应丢失时会探测 run 是否已创建，避免重复签到。
+- **结果可回看**：记录计划/实际时间、HTTP 状态、真实耗时和 GitHub Actions 最终结论，完成后可发通知。
+- **单一触发源**：关闭仓库里的 `on.schedule` 后，TickHub 是唯一的定时入口，不会双重触发。
+- **轻量低耗**：无常驻服务、无 Firebase/分析/广告 SDK；后台仅靠系统精确闹钟按需唤醒，调试日志默认关闭。
+- **Miuix 原生观感**：界面基于 [Miuix](https://github.com/compose-miuix-ui/miuix) `0.9.5-rc06` 的柔光玻璃与官方组件，支持深浅主题、中英双语。
 
 ## 快速开始
 
 ### 1. 关闭仓库里的 `on.schedule`
 
-如果仓库已经有 `on.schedule`，先注释掉或删除。否则 GitHub 云端和 TickHub 会各触发一次。
+如果目标仓库已有 `on.schedule`，先注释掉或删除，否则 GitHub 云端与 TickHub 会各触发一次。
 
 ```yaml
 on:
@@ -47,35 +48,36 @@ on:
 
 ### 2. 安装
 
-从 [Releases](https://github.com/luxxcas/TickHub/releases) 下载最新 APK，需要 Android 13 以上。
+从 [Releases](https://github.com/luxxcas/TickHub/releases) 下载最新 APK，需要 Android 13 及以上。
 
-> 1.0.11 更换过签名：从 1.0.10 或更早版本升级请先卸载旧版本；1.0.11 及之后可直接覆盖安装。卸载会清空本地规则和登录态。
+> 1.0.11 更换过签名：从 1.0.10 或更早版本升级请先卸载旧版；1.0.11 及之后可直接覆盖安装。卸载会清空本地规则和登录态。
+> 从 1.2.0 之前的 beta 升级到正式版时，因凭据存储改用 Android Keystore 直连且不迁移旧数据，需要重新 GitHub 登录一次；规则、触发历史与仓库勾选均保留。
 
 ### 3. 登录 GitHub
 
-打开 App，点击“使用 GitHub 登录”，在浏览器输入设备码并在 GitHub 官方页面授权，然后切回 App。
+打开 App，点击「使用 GitHub 登录」，在浏览器输入设备码并在 GitHub 官方页面授权，然后回到 App。
 
-授权页显示应用名是 “GitHub CLI” 属于正常现象，本项目使用 GitHub 官方公开 Client ID。
+授权页显示应用名为 “GitHub CLI” 属正常现象，本项目使用 GitHub 官方公开 Client ID，不含任何密钥。
 
 ### 4. 打开必要权限
 
 在「设置」页开启：
 
 - 忽略电池优化 / 电池无限制
-- 自启动
+- 自启动（国产 ROM）
 - 允许设置精确闹钟
 
-国产 ROM 上尤其重要；未开启时，App 被清理后台后闹钟可能不会响。
+未开启时，App 被清理后台后闹钟可能无法按时触发。
 
 ### 5. 选择工作流并建规则
 
-在「仓库」页扫描并选择要管理的工作流，可以先点“立即触发”验证连通性。
+在「仓库与工作流」页扫描并选择要管理的工作流，可先点「立即触发」验证连通性。
 
-在「规则」页创建规则，选择工作流、时间和周期，按需添加随机漂移。一条规则可以包含多个时间点。
+在「任务」页创建规则，选择工作流、时间点与周期，按需添加随机漂移或法定节假日规则。一条规则可以包含多个时间点。
 
 ### 6. 查看结果
 
-「历史」页记录每次触发的状态、HTTP 结果和用时。开启结果追踪后，还能回看 GitHub Actions run 的最终状态。
+「记录」页展示计划时间、实际时间、HTTP 状态与真实用时。开启「执行结果通知」后，还能追踪 GitHub Actions run 的最终结论并收到通知。
 
 ## 工作原理
 
@@ -84,41 +86,41 @@ flowchart LR
     A[AlarmManager / 手动触发] --> B[WorkManager]
     B --> C[DispatchEngine]
     C --> D[GitHub workflow_dispatch API]
-    D --> E[RunTracker]
-    E --> F[历史与通知]
-    G[(DataStore)] <--> C
+    D --> E[RunTrackerWorker]
+    E --> F[记录与通知]
+    G[(DataStore 单事务)] <--> C
     G <--> F
 ```
 
-- **DataStore 是业务真相源**：规则、触发记录、扫描结果和设置都持久化在本地。
-- **AlarmManager 只负责到点唤醒**：闹钟丢失不会永久停摆，启动、开机、时区变化后会自愈。
-- **WorkManager 负责后台执行**：网络约束、重试和进程死亡恢复由它兜底。
-- **状态迁移集中处理**：调度、重试、补跑和手动触发不会互相覆盖。
-- **界面统一使用 [Miuix](https://github.com/compose-miuix-ui/miuix) 组件**：导航、开关、卡片、弹窗和下拉刷新保持一致风格。
-
-## 适用边界
-
-- 需要一台 Android 13+ 设备，并允许精确闹钟和后台运行。
-- 数据只保存在本机，不提供云同步；卸载会清空本地规则与登录态。
-- 任务本身仍然运行在 GitHub Actions 上；TickHub 只负责按时触发和追踪。
-- 对秒级精度、服务端高可用有硬要求的场景，仍应使用 GitHub 原生 `on.schedule` 或自有调度服务。
-
-## 排障
-
-到「设置」打开「调试日志」，复现一次，再到日志页导出。日志会记录闹钟注册与触发、网络等待、每次请求的状态码。
-
-日志不含 token 和设备码，但可能包含 GitHub 用户名、仓库名和工作流名；分享前请检查。调试日志默认关闭，只有打开时才会写文件。
+- **DataStore 是业务真相源**：规则、触发记录、扫描结果和设置都持久化在本机；日志与规则状态在同一事务内原子提交。
+- **AlarmManager 只负责到点唤醒**：闹钟丢失不会永久停摆，启动、开机、时区变化与节假日数据到达后都会自愈。
+- **网络等待由 DispatchEngine 统一裁决**：不用 WorkManager 的 `NetworkType.CONNECTED` 约束，保证到点即醒、无网最多等 3 分钟。
+- **状态迁移集中处理**：调度、重试、补跑和手动触发不会互相覆盖；包级依赖为单向 `ui → di → session → scheduler/repository → domain/network/data → util`，无循环依赖。
+- **凭据安全**：OAuth token 由 Android Keystore AES-256-GCM 加密后存入 SharedPreferences，不写日志、不上传。
 
 ## 卡片操作
 
-- 左滑卡片，点击出现的删除图标删除；点卡片取消。
-- 长按卡片进入多选，顶部出现全选、删除、取消。
-- 长按拖拽手柄排序，顺序会保存。
+- 点击右上角选择按钮进入多选；顶栏提供全选、删除与取消，无左滑删除。
+- 长按拖拽手柄调整顺序（仓库页、任务页），顺序持久化，重启首帧即为自定义顺序。
+- 点击仓库卡片展开/收起工作流；点击任务卡片进入编辑。
+
+## 适用边界
+
+- 需要一台 Android 13+ 设备，并允许精确闹钟与后台运行。
+- 数据只保存在本机，不提供云同步；卸载会清空本地规则与登录态。
+- 任务本身仍运行在 GitHub Actions 上；TickHub 只负责按时触发、补跑与追踪。
+- 对秒级精度或服务端高可用有硬要求的场景，仍应使用 GitHub 原生 `on.schedule` 或自有调度服务。
+
+## 排障
+
+到「设置」打开「调试日志」，复现一次，再到日志页查看或导出。日志会记录闹钟注册与触发、网络等待、每次请求的状态码。
+
+日志不含 token、设备码、仓库全名或凭据，但可能包含 GitHub 用户名与工作流 ID；分享前请自行检查。调试日志默认关闭，只有打开时才会写文件，最多保留 800 行滚动。
 
 ## 隐私与安全
 
-- token 保存在 Android Keystore，不写入日志，不上传。
-- App 只在规则触发时向 GitHub 发 HTTPS 请求。
+- token 由 Android Keystore AES-256-GCM 加密保存，随机 IV，不写入日志，不上传。
+- App 只在规则触发、扫描或手动操作时向 GitHub 发 HTTPS 请求。
 - OAuth Client ID 是 GitHub 官方公开值，不是密钥。
 - 调试日志默认关闭，可随时导出并手动检查。
 
@@ -126,17 +128,18 @@ flowchart LR
 
 ```text
 app/src/main/java/com/luxxcas/tickhub/
-├── data/        数据模型、DataStore、TokenStore
-├── di/          依赖图与进程级服务容器
-├── domain/      纯规则引擎与节假日判定
+├── data/        数据模型、TokenStore 与 Keystore 凭据格式
+├── di/          依赖图与进程级服务容器（组合根）
+├── domain/      纯规则引擎与节假日判定（无 Android 依赖）
 ├── network/     GitHub OAuth 与 REST API
-├── repository/  状态聚合、缓存、状态迁移
-├── scheduler/   闹钟、WorkManager、派发与结果追踪
-├── ui/          Compose 页面、ViewModel、UI 状态
-└── util/        日志、通知、多语言等工具
+├── repository/  DataStore、扫描/规则/日志/设置仓储与纯变换
+├── scheduler/   闹钟、WorkManager、派发引擎与结果追踪
+├── session/     进程级会话与偏好状态
+├── ui/          Miuix Compose 页面与 ViewModel
+└── util/        触感、日志、通知、多语言与头像缓存
 ```
 
-`domain` 不依赖 Android，因此可直接 JVM 单测；`scheduler` 与 `repository` 的关键状态迁移也拆成了可测的纯函数或策略类。
+`domain` 与关键纯函数可直接 JVM 单测；CI 在每次 tag 发布前自动跑单测、校验 R8 keep 规则、验签并创建 Release。
 
 ## 参与开发
 
@@ -145,26 +148,24 @@ app/src/main/java/com/luxxcas/tickhub/
 ```bash
 ./gradlew :app:test
 ./gradlew :app:assembleRelease -PtickhubDevBuild=true \
-  -PversionName=1.0.12-dev-local -PversionCode=1
+  -PversionName=1.2.0-dev-local -PversionCode=1
 ```
 
-`-PtickhubDevBuild=true` 使用 debug 签名，不会触碰正式密钥，仅供本地调试。正式发布由 tag 推送触发 GitHub Actions，自动跑单测、校验关键 R8 keep 规则、签名并发布。
+`-PtickhubDevBuild=true` 使用 debug 签名，不会触碰正式密钥，仅供本地调试。正式发布由推送 `v*` tag 触发 GitHub Actions 自动完成。
 
-更多设计、数据模型与发布说明见 [`docs/TickHub-开发需求文档.md`](docs/TickHub-开发需求文档.md)。
+完整变更记录见 [`CHANGELOG.md`](CHANGELOG.md)，第三方许可见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
 
 ## 致谢
 
-TickHub 站在以下开源项目的肩膀上，谨此感谢：
-
-- **[Miuix](https://github.com/compose-miuix-ui/miuix)**：整套界面基于它的 HyperOS 风格组件构建，导航、开关、卡片、弹窗、下拉刷新都来自它。没有它就没有现在这套观感。
-- **[Reorderable](https://github.com/Calvin-LL/Reorderable)**：规则与仓库卡片的长按拖拽排序由它实现。
-- **[OkHttp](https://github.com/square/okhttp)**：与 GitHub API 的所有 HTTPS 通信。
+- **[Miuix](https://github.com/compose-miuix-ui/miuix)**：整套界面基于它的 HyperOS 风格组件构建。
+- **[Reorderable](https://github.com/Calvin-LL/Reorderable)**：卡片长按拖拽排序。
+- **[OkHttp](https://github.com/square/okhttp)**：HTTPS 网络请求。
 - **[kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization)** 与 **[kotlinx.coroutines](https://github.com/Kotlin/kotlinx.coroutines)**：数据解析与并发。
-- **[Jetpack Compose](https://developer.android.com/jetpack/compose)**、**WorkManager**、**DataStore** 与 **security-crypto**：UI、后台执行、本地存储与凭据保护。
+- **[Jetpack Compose](https://developer.android.com/jetpack/compose)**、**WorkManager**、**DataStore**：UI、后台执行与本地存储。
 - **[Lucide Icons](https://github.com/lucide-icons/lucide)**：部分图标源自它（ISC 许可）。
 
 完整清单与许可信息见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 ## 许可
 
-本项目以 [Apache License 2.0](LICENSE) 开源。
+本项目以 [GNU General Public License v3.0](LICENSE) 开源。

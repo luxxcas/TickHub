@@ -36,7 +36,6 @@ import com.luxxcas.tickhub.util.t
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
@@ -68,7 +67,6 @@ fun LogScreen(onBack: (() -> Unit)? = null) {
     val logBackdrop = rememberAppGlassBackdrop()
     androidx.compose.runtime.CompositionLocalProvider(LocalGlassBackdrop provides logBackdrop) {
     Scaffold(
-        containerColor = pageSurface(),
         topBar = {
             SubPageTopBar(
                 title = t("调试日志"),
@@ -76,11 +74,12 @@ fun LogScreen(onBack: (() -> Unit)? = null) {
                 isContentScrolled = contentScrolled,
                 navigationIcon = {
                     if (onBack != null) {
-                        GlassIconButton(onClick = onBack) {
+                        GlassIconButton(onClick = { com.luxxcas.tickhub.util.Haptics.tick(); onBack() }) {
                             Icon(
                                 imageVector = MiuixIcons.Symbol.Back.toImageVector(),
                                 contentDescription = L10n.tNow("返回"),
-                                modifier = Modifier.size(24.dp),
+                                modifier = Modifier.size(28.dp),
+                                tint = MiuixTheme.colorScheme.onSurface,
                             )
                         }
                     }
@@ -124,14 +123,9 @@ fun LogScreen(onBack: (() -> Unit)? = null) {
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        val capsuleColors = ButtonDefaults.buttonColors(
-                            color = MiuixTheme.colorScheme.secondary,
-                            contentColor = MiuixTheme.colorScheme.onSecondaryVariant,
-                        )
                         val capsuleMargin = PaddingValues(horizontal = 14.dp, vertical = 0.dp)
                         AppButton(
                             onClick = { reloadLogs() },
-                            colors = capsuleColors,
                             cornerRadius = 20.dp,
                             minHeight = 40.dp,
                             insideMargin = capsuleMargin,
@@ -143,14 +137,12 @@ fun LogScreen(onBack: (() -> Unit)? = null) {
                                     Toast.makeText(context, L10n.tNow("日志已复制，可粘贴发送"), Toast.LENGTH_SHORT).show()
                                 }
                             },
-                            colors = capsuleColors,
                             cornerRadius = 20.dp,
                             minHeight = 40.dp,
                             insideMargin = capsuleMargin,
                         ) { Text(t("复制全部")) }
                         AppButton(
                             onClick = { shareLogFile(context) },
-                            colors = capsuleColors,
                             cornerRadius = 20.dp,
                             minHeight = 40.dp,
                             insideMargin = capsuleMargin,
@@ -161,7 +153,6 @@ fun LogScreen(onBack: (() -> Unit)? = null) {
                                 reloadLogs()
                                 Toast.makeText(context, L10n.tNow("已清空"), Toast.LENGTH_SHORT).show()
                             },
-                            colors = capsuleColors,
                             cornerRadius = 20.dp,
                             minHeight = 40.dp,
                             insideMargin = capsuleMargin,

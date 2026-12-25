@@ -29,6 +29,20 @@ class RepositoryPureTest {
     }
 
     @Test
+    fun `applyOrder 对已保存的自定义顺序保持稳定且忽略重复和失效 id`() {
+        // 2 号已从远端删除，4 号尚未出现在保存顺序里。
+        val repos = (1..5).filter { it != 2 }
+            .map { RepoItem(id = it.toLong(), owner = "o", name = "r$it", fullName = "o/r$it") }
+        // 用户拖拽后的持久化顺序：3, 1, 5（含重复 3 与失效 id 2）。
+        val saved = listOf("3", "1", "2", "5", "3")
+        val ordered = RepositoryPure.applyOrder(repos, saved) { it.id.toString() }
+        assertEquals(listOf(3L, 1L, 5L, 4L), ordered.map { it.id })
+        // 顺序本身不变时重复应用应幂等（重启后不得跳变回默认顺序）。
+        val again = RepositoryPure.applyOrder(ordered, saved) { it.id.toString() }
+        assertEquals(ordered.map { it.id }, again.map { it.id })
+    }
+
+    @Test
     fun `trimLogs 超过 200 条时保留最新 200 和最多 10 条在途项`() {
         val now = 1_000_000L
         val normal = (0 until 205).map { log("n$it", firedAt = now - it * 1000L) }

@@ -32,7 +32,6 @@ private const val KEY_REPO_FULL_NAME = "track_repo_full_name"
 private const val KEY_WORKFLOW_IDS = "track_workflow_ids"
 private const val KEY_WORKFLOW_NAMES = "track_workflow_names"
 private const val KEY_FIRED_AT = "track_fired_at"
-private const val KEY_STATUS = "track_status"
 private const val KEY_RUN_TRACKING = "track_run_tracking"
 private const val KEY_RUN_IDS = "track_run_ids"
 
@@ -45,7 +44,6 @@ private data class TrackerState(
     val workflowIds: List<Long>,
     val workflowNames: List<String>,
     val firedAt: Long,
-    val status: String,
     val runTracking: Boolean,
     val runIds: Map<String, Long>
 ) {
@@ -54,7 +52,6 @@ private data class TrackerState(
         .putString(KEY_WORKFLOW_IDS, TRACKER_JSON.encodeToString(workflowIds))
         .putString(KEY_WORKFLOW_NAMES, TRACKER_JSON.encodeToString(workflowNames))
         .putLong(KEY_FIRED_AT, firedAt)
-        .putString(KEY_STATUS, status)
         .putBoolean(KEY_RUN_TRACKING, runTracking)
         .putString(KEY_RUN_IDS, TRACKER_JSON.encodeToString(runIds))
 
@@ -66,7 +63,6 @@ private data class TrackerState(
             workflowNames = data.getString(KEY_WORKFLOW_NAMES)
                 ?.let { TRACKER_JSON.decodeFromString<List<String>>(it) } ?: emptyList(),
             firedAt = data.getLong(KEY_FIRED_AT, System.currentTimeMillis()),
-            status = data.getString(KEY_STATUS).orEmpty(),
             runTracking = data.getBoolean(KEY_RUN_TRACKING, true),
             runIds = data.getString(KEY_RUN_IDS)
                 ?.let { TRACKER_JSON.decodeFromString<Map<String, Long>>(it) } ?: emptyMap()
@@ -120,7 +116,7 @@ class RunTrackerWorker(appContext: Context, params: WorkerParameters) : Coroutin
         if (poll == 0) {
             AppLogger.i(
                 "Tracker",
-                "init log=${logId.take(8)} status=${state.status} wfs=${state.workflowIds.size} tracking=${state.runTracking}"
+                "init log=${logId.take(8)} wfs=${state.workflowIds.size} tracking=${state.runTracking}"
             )
         }
         val api = services.api
@@ -177,7 +173,7 @@ class RunTrackerWorker(appContext: Context, params: WorkerParameters) : Coroutin
         // No run created yet (GitHub lag): keep the timer growing from firedAt and retry.
         if (allRuns.isEmpty()) {
             persistLiveElapsed(repo, logId, state.firedAt, null, poll)
-            return continueOrGiveUp(logId, ruleId, poll, repo, current)
+            return continueOrGiveUp(logId, ruleId, poll, repo, current, discoveredAnyRun = false)
         }
 
         val allDone = allRuns.size == state.workflowIds.size && allRuns.all { it.second.status == "completed" }
@@ -188,7 +184,7 @@ class RunTrackerWorker(appContext: Context, params: WorkerParameters) : Coroutin
                 allRuns.mapNotNull { parseInstant(it.second.runStartedAt.ifBlank { it.second.createdAt })?.toEpochMilli() }.minOrNull(),
                 poll
             )
-            return continueOrGiveUp(logId, ruleId, poll, repo, current)
+            return continueOrGiveUp(logId, ruleId, poll, repo, current, discoveredAnyRun = true)
         }
 
         // Completed: compute real duration from earliest run_started_at to latest updated_at.
@@ -247,7 +243,6 @@ class RunTrackerWorker(appContext: Context, params: WorkerParameters) : Coroutin
             workflowIds = workflowIds,
             workflowNames = workflowNames,
             firedAt = log?.firedAt ?: System.currentTimeMillis(),
-            status = log?.status?.name.orEmpty(),
             runTracking = repo.isRunTrackingEnabledOnce(),
             runIds = log?.runIds.orEmpty()
         )
@@ -265,18 +260,25 @@ class RunTrackerWorker(appContext: Context, params: WorkerParameters) : Coroutin
     }
 
     private suspend fun continueOrGiveUp(
-        logId: String, ruleId: String, poll: Int, repo: AppRepository, state: TrackerState
+        logId: String, ruleId: String, poll: Int, repo: AppRepository, state: TrackerState,
+        discoveredAnyRun: Boolean
     ): Result {
         // 单个开关读取很便宜；保留“中途关掉结果通知即停链”的既有语义。
         val trackingEnabled = repo.isRunTrackingEnabledOnce()
+        // 约 8 分钟（12*5s + 28*15s）连一个 run 都没发现，说明 GitHub 本就不会
+        // 为这次 dispatch 创建 run；提前收尾，避免无意义的 5 小时空轮询。
+        val orphaned = !discoveredAnyRun && poll >= NO_RUN_GIVEUP_POLLS
         // User turned the switch off mid-flight: stop the whole polling chain
         // immediately instead of leaking wake-ups for up to ~5 hours.
-        if (!trackingEnabled || poll >= MAX_POLLS) {
+        if (!trackingEnabled || poll >= MAX_POLLS || orphaned) {
             val elapsed = (System.currentTimeMillis() - state.firedAt).coerceAtLeast(0L)
             repo.finalizeUnconfirmed(logId, elapsed)
+            if (orphaned) {
+                AppLogger.w("Tracker", "no run discovered after $poll polls -> stop chain log=${logId.take(8)}")
+            }
             if (trackingEnabled && poll >= MAX_POLLS) {
                 // Only nag when it genuinely timed out — not when the user
-                // deliberately disabled tracking.
+                // deliberately disabled tracking or no run was ever created.
                 NotificationHelper.notifyResult(
                     applicationContext,
                     logId.hashCode(),
@@ -335,6 +337,8 @@ class RunTrackerWorker(appContext: Context, params: WorkerParameters) : Coroutin
         // Safety net ~4h50m with 5/15/30s backoff; normal runs finish in minutes.
         // 12*5s + 28*15s + 560*30s ~= 4h48m (+20s initial delay).
         const val MAX_POLLS = 600
+        /** ~8 分钟仍无任何 run 时提前结束跟踪链。 */
+        const val NO_RUN_GIVEUP_POLLS = 40
         const val OLD_RUN_TOLERANCE_MS = 2 * 60 * 1000L
 
         fun cancelAll(context: Context) {

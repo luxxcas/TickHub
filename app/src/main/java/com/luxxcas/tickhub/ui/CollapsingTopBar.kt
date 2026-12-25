@@ -7,9 +7,11 @@ import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 
 /**
  * Miuix's official glass collapsing top bar: a large left-aligned title while
- * the content is at the top, folding into a compact centered title on scroll —
- * the HyperOS settings behaviour. Uses the shared app backdrop so the bar
- * samples the opaque page content; on API < 33 the glass degrades to opaque.
+ * the content is at the top, folding into a compact centered title on scroll.
+ * `progressiveBlur = true` matches the official example's GlassTopAppBar
+ * default (`GlassPage.kt`), giving the real progressive blur band. Uses the
+ * shared app backdrop so the bar samples the opaque page content; on API < 33
+ * the glass degrades to opaque.
  */
 @Composable
 fun rememberCollapsingTopBar(): ScrollBehavior = top.yukonga.miuix.kmp.basic.MiuixScrollBehavior()
@@ -22,7 +24,7 @@ fun CollapsingTopBar(
     modifier: Modifier = Modifier,
     actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
 ) {
-    // Official explicit-overlap overload: listState.canScrollBackward drives the
+    // Explicit-overlap overload: listState.canScrollBackward drives the
     // floating button material and the progressive band, together with
     // scrollBehavior's title collapse from nestedScroll.
     GlassTopAppBar(
@@ -30,11 +32,7 @@ fun CollapsingTopBar(
         isContentScrolled = isContentScrolled,
         modifier = modifier,
         expandable = true,
-        // HyperOS-classic progressive transparency: the surface band's alpha
-        // ramps 0→1 with collapsedFraction (same as NotiLab). `progressiveBlur=true`
-        // selects Miuix's newer progressive texture-blur branch, which reads as
-        // a Gaussian blur instead of the transparency fade users expect.
-        progressiveBlur = false,
+        progressiveBlur = true,
         backdrop = LocalGlassBackdrop.current,
         scrollBehavior = scrollBehavior,
         actions = actions,
@@ -54,11 +52,7 @@ fun SubPageTopBar(
         title = title,
         isContentScrolled = isContentScrolled,
         expandable = true,
-        // HyperOS-classic progressive transparency: the surface band's alpha
-        // ramps 0→1 with collapsedFraction (same as NotiLab). `progressiveBlur=true`
-        // selects Miuix's newer progressive texture-blur branch, which reads as
-        // a Gaussian blur instead of the transparency fade users expect.
-        progressiveBlur = false,
+        progressiveBlur = true,
         backdrop = LocalGlassBackdrop.current,
         scrollBehavior = scrollBehavior,
         navigationIcon = navigationIcon,

@@ -1,6 +1,9 @@
 package com.luxxcas.tickhub.ui
+
+import com.luxxcas.tickhub.session.LoginUiState
 /**
- * GitHub Device Flow screen. Uses glass cards over a dedicated backdrop layer and safe-area-aware scrolling.
+ * GitHub Device Flow screen. Uses official Miuix Cards on the theme surface
+ * with safe-area-aware scrolling; no glass chrome on this route.
  */
 
 import android.content.ClipData
@@ -10,7 +13,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.widget.Toast
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,7 +46,7 @@ import com.luxxcas.tickhub.util.L10n
 import com.luxxcas.tickhub.util.t
 import com.luxxcas.tickhub.util.tFormat
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
@@ -54,10 +56,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun LoginScreen(state: LoginUiState, vm: AuthViewModel, configured: Boolean) {
     val context = LocalContext.current
     val lang by L10n.lang.collectAsState()
-    val fallbackBackdrop = rememberAppGlassBackdrop()
-    val backdrop = LocalGlassBackdrop.current ?: fallbackBackdrop
     Box(Modifier.fillMaxSize()) {
-    PageBackdrop(backdrop)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -83,7 +82,7 @@ fun LoginScreen(state: LoginUiState, vm: AuthViewModel, configured: Boolean) {
         Spacer(Modifier.height(24.dp))
 
         if (!configured) {
-            TickHubCard(
+            Card(
                 colors = CardDefaults.defaultColors(
                     color = MiuixTheme.colorScheme.errorContainer,
                     contentColor = MiuixTheme.colorScheme.onErrorContainer,
@@ -99,7 +98,7 @@ fun LoginScreen(state: LoginUiState, vm: AuthViewModel, configured: Boolean) {
             return@Column
         }
 
-        val statusText = if (state.statusKey != null) tFormat(state.statusKey!!, state.statusArgs) else t(state.status)
+        val statusText = state.statusKey?.let { tFormat(it, state.statusArgs) } ?: t(state.status)
         LaunchedEffect(state.statusKey) {
             if (state.statusKey == null) return@LaunchedEffect
             Toast.makeText(context, statusText, Toast.LENGTH_SHORT).show()
@@ -120,8 +119,8 @@ fun LoginScreen(state: LoginUiState, vm: AuthViewModel, configured: Boolean) {
                 Text(t("重试"))
             }
         } else if (state.userCode != null) {
-            val code = state.userCode!!
-            TickHubCard(modifier = Modifier.fillMaxWidth()) {
+            val code = state.userCode
+            Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(t("在浏览器输入此设备码"), style = MiuixTheme.textStyles.headline1)
                     Spacer(Modifier.height(12.dp))

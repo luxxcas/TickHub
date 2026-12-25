@@ -118,7 +118,10 @@ class GitHubApi {
                         try {
                             response = chain.proceed(request)
                             val code = response.code
-                            if (code !in setOf(429, 500, 502, 503, 504) || attempt == 2) {
+                            // 429 is an explicit rate-limit signal: retrying it only
+                            // burns more quota and delays the user-facing rate-limit
+                            // message. Only transient 5xx / network errors are retried.
+                            if (code !in setOf(500, 502, 503, 504) || attempt == 2) {
                                 return@Interceptor response
                             }
                             response.close()
@@ -139,8 +142,19 @@ class GitHubApi {
                 .build()
         }
 
-        /** Shared client for non-API downloads such as avatars. */
-        fun sharedAvatarClient(): OkHttpClient = SHARED_CLIENT
+        /** Shared client for all GitHub API / asset requests (avatars, releases). */
+        fun sharedClient(): OkHttpClient = SHARED_CLIENT
+
+        // Holiday data is opt-in and needs fast, definite feedback on toggle.
+        // ONE process-wide client: HolidayCalendar.refresh constructs GitHubApi
+        // per refresh, so an instance-level client would leak connection pools.
+        private val HOLIDAY_CLIENT: OkHttpClient by lazy {
+            OkHttpClient.Builder()
+                .connectTimeout(6, TimeUnit.SECONDS)
+                .readTimeout(8, TimeUnit.SECONDS)
+                .writeTimeout(8, TimeUnit.SECONDS)
+                .build()
+        }
     }
 
     private val json = Json {
@@ -327,15 +341,6 @@ class GitHubApi {
     }
 
     /** Fetch a year's Chinese holiday data from holiday-cn (State Council notices). */
-    /** Holiday data is opt-in and needs fast, definite feedback on toggle. */
-    private val HOLIDAY_CLIENT: OkHttpClient by lazy {
-        OkHttpClient.Builder()
-            .connectTimeout(6, TimeUnit.SECONDS)
-            .readTimeout(8, TimeUnit.SECONDS)
-            .writeTimeout(8, TimeUnit.SECONDS)
-            .build()
-    }
-
     /**
      * NateScarlet/holiday-cn yearly data. CDN first (fast and reliable on
      * mainland networks), with the original raw GitHub URL and a mirror as

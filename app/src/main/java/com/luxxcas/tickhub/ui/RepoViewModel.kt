@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub.ui
+
+import com.luxxcas.tickhub.session.SessionReason
+import com.luxxcas.tickhub.session.RepoUiState
 /**
  * Repository/workflow state: scanning, managed flags, workflow selection, ordering and manual triggers.
  */
@@ -34,7 +37,8 @@ class RepoViewModel(app: Application) : AndroidViewModel(app) {
 
     // Scan and pull-to-refresh both do read-rules -> network -> write-rules and
     // cancel removed rules; interleaving could cancel a still-valid alarm.
-    private val scanBusy = AtomicBoolean(false)
+    // 单一 CAS 闸门：先检查再设置两个标志存在 TOCTOU，并发点击可能让两者同时进入。
+    private val networkBusy = AtomicBoolean(false)
     private val manualTriggerBusy = ConcurrentHashMap<String, AtomicBoolean>()
 
     val repo: StateFlow<RepoUiState> get() = c.repo
@@ -56,14 +60,12 @@ class RepoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun scanRepos() {
-        // 与 refreshProfile 双向互斥：refresh 期间不启动 scan。
-        if (c.refreshing.value) return
         val token = c.tokenStore.getToken()
         if (token == null) {
             c.authState.setRepo(RepoUiState(errorKey = "未登录"))
             return
         }
-        if (!scanBusy.compareAndSet(false, true)) return
+        if (!networkBusy.compareAndSet(false, true)) return
         // No "scanning…" banner — the button's progress indicator already
         // communicates the state. Completion notices are shown only for
         // partial failures and auto-clear after a few seconds.
@@ -78,9 +80,6 @@ class RepoViewModel(app: Application) : AndroidViewModel(app) {
             removed.forEach { c.alarmScheduler.cancel(it) } // no stale alarm for deleted workflows
 
             when (result) {
-                is ApiResult.Success -> AppLogger.i(
-                    "Repo", "scan OK repos=${c.repository.getSnapshotOnce().repos.size} workflows=${c.repository.getSnapshotOnce().workflows.size} removedRules=${removed.size} failedReads=${result.data}"
-                )
                 is ApiResult.Error -> {
                     if (result.isUnauthorized) {
                         c.invalidateSession(SessionReason.TOKEN_REVOKED)
@@ -94,6 +93,10 @@ class RepoViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
                 is ApiResult.Success -> {
+                    val snap = c.repository.getSnapshotOnce()
+                    AppLogger.i(
+                        "Repo", "scan OK repos=${snap.repos.size} workflows=${snap.workflows.size} removedRules=${removed.size} failedReads=${result.data}"
+                    )
                     // Combine both facts in one message — don't let rule cleanup
                     // hide "N repos failed to read" (or vice versa).
                     when {
@@ -120,15 +123,15 @@ class RepoViewModel(app: Application) : AndroidViewModel(app) {
             } finally {
                 // 异常路径也必须复位 scanning，否则按钮永久停在“扫描中”。
                 c.authState.updateRepo { it.copy(scanning = false) }
-                scanBusy.set(false)
+                networkBusy.set(false)
             }
         }
     }
 
     /** Pull-to-refresh: refresh avatar + managed repos only, no full scan. */
     fun refreshProfile() {
-        if (c.refreshing.value || scanBusy.get()) return
         val token = c.tokenStore.getToken() ?: return
+        if (!networkBusy.compareAndSet(false, true)) return
         c.authState.setRefreshing(true)
         viewModelScope.launch {
             try {
@@ -173,6 +176,7 @@ class RepoViewModel(app: Application) : AndroidViewModel(app) {
                 }
             } finally {
                 c.authState.setRefreshing(false)
+                networkBusy.set(false)
             }
         }
     }
@@ -222,14 +226,12 @@ class RepoViewModel(app: Application) : AndroidViewModel(app) {
         c.settings.saveOrder(kind, ids)
     }
 
-    suspend fun readOrder(kind: String): List<String> = c.orders.value[kind] ?: c.repository.readOrder(kind)
-
     fun <T> applyOrder(list: List<T>, order: List<String>, idOf: (T) -> String): List<T> =
         c.repository.applyOrder(list, order, idOf)
 
     /** Manually trigger a single workflow directly (not via a rule). */
     fun triggerWorkflowNow(repoFullName: String, workflowId: Long, workflowName: String) {
-        AppLogger.i("Manual", "trigger start wf=$workflowName")
+        AppLogger.i("Manual", "trigger start wfId=$workflowId")
         val key = "$repoFullName/$workflowId"
         val busy = manualTriggerBusy.computeIfAbsent(key) { AtomicBoolean(false) }
         // Double-tapping confirm must not fire two real workflow_dispatch calls.
@@ -259,7 +261,7 @@ class RepoViewModel(app: Application) : AndroidViewModel(app) {
             val ref = c.repository.getSnapshotOnce().repos.firstOrNull { it.fullName == repoFullName }?.defaultBranch?.takeIf { it.isNotBlank() } ?: "main"
             when (val result = c.api.dispatchWorkflow(token, parts[0], parts[1], workflowId, ref)) {
                 is ApiResult.Success -> {
-                    AppLogger.i("Manual", "trigger OK wf=$workflowName")
+                    AppLogger.i("Manual", "trigger OK wfId=$workflowId")
                     // Honour the same power switch as rule triggers: turning off
                     // "result notification" also skips the ~5h tracking chain.
                     val track = c.repository.isRunTrackingEnabledOnce()
@@ -293,7 +295,7 @@ class RepoViewModel(app: Application) : AndroidViewModel(app) {
                         // with a dead token until the next scan/refresh.
                         c.invalidateSession(SessionReason.TOKEN_REVOKED)
                     }
-                    AppLogger.e("Manual", "trigger FAILED wf=$workflowName key=${result.errorKey ?: "unknown"}")
+                    AppLogger.e("Manual", "trigger FAILED wfId=$workflowId http=${result.code}")
                     // User-visible feedback + persisted failure record (was silent).
                     c.repository.addLog(
                         TriggerLog(

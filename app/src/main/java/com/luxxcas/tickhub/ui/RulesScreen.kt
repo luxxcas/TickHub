@@ -3,14 +3,14 @@ package com.luxxcas.tickhub.ui
  * Rule list screen and PageController: grouping, enable/disable, reorder, multi-select, edit and manual trigger.
  */
 
-import top.yukonga.miuix.kmp.basic.Card
 import com.luxxcas.tickhub.util.t
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,17 +19,21 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.VerticalScrollBar
+import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
+import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.MultiSelect
 import top.yukonga.miuix.kmp.icon.symbol.SelectAll
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.collectAsState
@@ -40,8 +44,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.size
 import com.luxxcas.tickhub.data.Rule
@@ -56,9 +58,6 @@ class RulesScreenState {
     var selectedIds by mutableStateOf(setOf<String>())
     var confirmTrigger by mutableStateOf<Rule?>(null)
 }
-
-@Composable
-fun rememberRulesScreenState(): RulesScreenState = remember { RulesScreenState() }
 
 /** Owns rule-page UI state plus its top-bar actions and content. */
 class RulesPageController(
@@ -76,8 +75,8 @@ class RulesPageController(
 
     @Composable
     fun TopBarActions() {
-        val rules by vm.rules.collectAsState(initial = emptyList())
-        val snapshot by repoVm.snapshot.collectAsState(initial = com.luxxcas.tickhub.data.ScanSnapshot())
+        val rules by vm.rules.collectAsState()
+        val snapshot by repoVm.snapshot.collectAsState()
         RulesTopBarActions(
             state = state,
             rules = rules,
@@ -126,7 +125,7 @@ fun RulesTopBarActions(
             },
             description = t("全选"),
         ) {
-            Icon(imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(), contentDescription = null)
+            Icon(imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(), contentDescription = null, modifier = Modifier.size(28.dp), tint = MiuixTheme.colorScheme.onSurface)
         }
         GlassBarAction(
             onClick = {
@@ -136,13 +135,13 @@ fun RulesTopBarActions(
             },
             description = t("删除"),
         ) {
-            Icon(imageVector = MiuixIcons.Symbol.Delete.toImageVector(), contentDescription = null)
+            Icon(imageVector = MiuixIcons.Symbol.Delete.toImageVector(), contentDescription = null, modifier = Modifier.size(28.dp), tint = MiuixTheme.colorScheme.onSurface)
         }
         GlassBarAction(
             onClick = { state.multiSelect = false; state.selectedIds = emptySet() },
             description = t("取消"),
         ) {
-            Icon(imageVector = MiuixIcons.Symbol.Close1.toImageVector(), contentDescription = null)
+            Icon(imageVector = MiuixIcons.Symbol.Close1.toImageVector(), contentDescription = null, modifier = Modifier.size(28.dp), tint = MiuixTheme.colorScheme.onSurface)
         }
     } else {
         if (rules.isNotEmpty()) {
@@ -150,17 +149,18 @@ fun RulesTopBarActions(
                 onClick = { state.multiSelect = true; state.selectedIds = emptySet() },
                 description = t("多选"),
             ) {
-                Icon(imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(), contentDescription = null)
+                Icon(imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(), contentDescription = null, modifier = Modifier.size(28.dp), tint = MiuixTheme.colorScheme.onSurface)
             }
         }
         if (canCreateRule) {
             GlassBarAction(onClick = onCreateRule, description = t("新建规则")) {
-                Icon(imageVector = MiuixIcons.Symbol.Add.toImageVector(), contentDescription = null)
+                Icon(imageVector = MiuixIcons.Symbol.Add.toImageVector(), contentDescription = null, modifier = Modifier.size(28.dp), tint = MiuixTheme.colorScheme.onSurface)
             }
         }
     }
 }
 
+@OptIn(ExperimentalScrollBarApi::class)
 @Composable
 fun RulesScreen(
     vm: RuleViewModel,
@@ -170,10 +170,9 @@ fun RulesScreen(
     onEditRule: (Rule) -> Unit = {},
     onScrolled: (Boolean) -> Unit = {},
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val rules by vm.rules.collectAsState(initial = emptyList())
-    val snapshot by vm.snapshot.collectAsState(initial = com.luxxcas.tickhub.data.ScanSnapshot())
-    val running by vm.runningExecutions.collectAsState(initial = emptyMap())
+    val rules by vm.rules.collectAsState()
+    val snapshot by vm.snapshot.collectAsState()
+    val running by vm.runningExecutions.collectAsState()
     val showExec by vm.showExecutionStatusFlow.collectAsState()
 
     val orders by vm.orders.collectAsState()
@@ -238,11 +237,16 @@ fun RulesScreen(
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     androidx.compose.runtime.LaunchedEffect(listState.canScrollBackward) { onScrolled(listState.canScrollBackward) }
     // LazyColumn's nested-scroll reaches the shell's collapsing TopAppBar.
+    Box {
     LazyColumn(
         state = listState,
+        // 官方 pageScrollModifiers 顺序：滚动到边界触感 -> 过滚位移喂给顶栏 -> 嵌套滚动。
         modifier = Modifier
             .fillMaxSize()
+            .scrollEndHaptic()
+            .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
             .nestedScroll(scrollBehavior.nestedScrollConnection),
+        overscrollEffect = null,
         contentPadding = contentPadding,
     ) {
             item {
@@ -268,14 +272,13 @@ fun RulesScreen(
             }
             groups.forEach { (_, groupRules) ->
                 item(key = "header_${groupRules.first().id}") {
-                    // SmallTitle's own 16.dp horizontal inset matches the card's
-                    // BasicComponent inset, so section titles and card text align.
-                    SectionTitle(text = groupNameOf(groupRules.first()))
+                    // Official SmallTitle default insideMargin (28.dp, 8.dp) aligns
+                    // with 12.dp card inset + 16.dp BasicComponent inset.
+                    SmallTitle(text = groupNameOf(groupRules.first()))
                 }
                 item(key = "group_${groupRules.first().id}") {
                     RuleGroupList(
                         rules = groupRules,
-                        context = context,
                         multiSelect = state.multiSelect,
                         selectedIds = state.selectedIds,
                         onSelect = { id, sel ->
@@ -283,7 +286,7 @@ fun RulesScreen(
                             state.selectedIds = if (sel) state.selectedIds + id else state.selectedIds - id
                         },
                         onClickRule = { id ->
-                            Haptics.tick(context)
+                            // Single haptic is owned by SelectableCard.
                             state.selectedIds = if (state.selectedIds.contains(id)) state.selectedIds - id else state.selectedIds + id
                         },
                         onToggle = { vm.setRuleEnabled(it.first, it.second) },
@@ -304,16 +307,21 @@ fun RulesScreen(
                 }
             }
         }
+    VerticalScrollBar(
+        adapter = rememberScrollBarAdapter(listState),
+        modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+        trackPadding = contentPadding,
+        topAppBarScrollBehavior = scrollBehavior,
+    )
+    }
 }
 
 @Composable
 private fun RuleCardContent(
     rule: Rule,
     onToggle: (Boolean) -> Unit,
-    onEdit: () -> Unit,
     onTriggerNow: () -> Unit,
     runningStart: Long? = null,
-    selectionMode: Boolean = false,
 ) {
     val names = rule.workflowNames.ifEmpty {
         listOf(rule.workflowName.ifBlank { t("工作流 #") + "${rule.workflowId}" })
@@ -335,17 +343,40 @@ private fun RuleCardContent(
         (rule.type == RuleType.LEGAL_HOLIDAY || rule.type == RuleType.LEGAL_WORKDAY)
     ) t("节假日数据未就绪，请在设置开启「中国法定节假日」") else null
 
-    // Next-run text and the two blue actions share one bottom-aligned row,
-    // keeping the card compact and their baselines aligned.
-    BasicComponent(
-        modifier = Modifier.fillMaxWidth(),
-        endActions = {
-            Text(
-                t("启用"),
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.padding(end = 8.dp).align(Alignment.CenterVertically),
+    // Unified card language (TickHubCardSpec): fixed height, vertically centered
+    // content (equal top/bottom whitespace), 4.dp title→summary gap. Only the
+    // title reserves the exact switch width; summary and bottom row span full
+    // width so they never truncate early. The switch is top-aligned with the
+    // title because "立即触发" sits below it on the right.
+    Box(modifier = Modifier.fillMaxWidth().padding(TickHubCardSpec.InsidePadding)) {
+        Column(modifier = Modifier.fillMaxWidth().align(Alignment.CenterStart)) {
+            CardTitle(
+                names.joinToString(t("、")),
+                modifier = Modifier.padding(end = TickHubCardSpec.SwitchAreaWidth),
             )
+            Spacer(Modifier.height(TickHubCardSpec.TitleToSummary))
+            CardSummary("$cycleText：$timeText")
+            holidayWarning?.let { CardSummary(it, color = MiuixTheme.colorScheme.error) }
+            Spacer(Modifier.height(TickHubCardSpec.SummaryToBottom))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                nextText?.let {
+                    CardSummary(
+                        it,
+                        color = MiuixTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f),
+                    )
+                } ?: Spacer(Modifier.weight(1f))
+                ActionText(text = t("立即触发"), onClick = onTriggerNow)
+            }
+        }
+        Row(
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CardSummary(t("启用"), modifier = Modifier.padding(end = 8.dp))
             AppSwitch(
                 checked = rule.status == RuleStatus.ENABLED,
                 onCheckedChange = onToggle,
@@ -355,43 +386,6 @@ private fun RuleCardContent(
                 Spacer(Modifier.padding(4.dp))
                 RunningIndicator(startAt = runningStart)
             }
-        },
-        bottomAction = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                nextText?.let {
-                    Text(
-                        it,
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).align(Alignment.Bottom),
-                    )
-                } ?: Spacer(Modifier.weight(1f))
-                ActionText(text = t("立即触发"), onClick = onTriggerNow)
-                ActionText(text = t("编辑"), onClick = onEdit)
-            }
-        },
-    ) {
-        Text(
-            names.joinToString(t("、")),
-            style = MiuixTheme.textStyles.headline1,
-            maxLines = if (selectionMode) 1 else 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            "$cycleText · $timeText",
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        holidayWarning?.let {
-            Text(it, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.error)
         }
     }
 }
@@ -404,7 +398,6 @@ private fun RuleCardContent(
 @Composable
 private fun RuleGroupList(
     rules: List<com.luxxcas.tickhub.data.Rule>,
-    context: android.content.Context,
     multiSelect: Boolean,
     selectedIds: Set<String>,
     onSelect: (String, Boolean) -> Unit,
@@ -427,31 +420,33 @@ private fun RuleGroupList(
             }
             onReorder(groupRules)
         },
-        onMove = { Haptics.tick(context) }
+        onMove = { Haptics.tick() }
     ) { _, rule, isDragging ->
         androidx.compose.runtime.key(rule.id) {
             ReorderableItem {
                 SelectableCard(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                    onClick = { if (multiSelect) onClickRule(rule.id) },
+                    onClick = {
+                        // Tap the card to edit in normal mode; in multi-select it toggles selection.
+                        if (multiSelect) onClickRule(rule.id) else onEdit(rule)
+                    },
                     onSelect = { sel -> onSelect(rule.id, sel) },
                     selected = selectedIds.contains(rule.id),
                     selectionMode = multiSelect,
                     dragging = isDragging,
+                    cardHeight = TickHubCardSpec.RowHeight,
                     dragHandle = if (canDrag) with(this) {
                         Modifier.longPressDraggableHandle(
-                            onDragStarted = { Haptics.tick(context) },
-                            onDragStopped = { Haptics.tick(context) }
+                            onDragStarted = { Haptics.tick() },
+                            onDragStopped = { Haptics.tick() }
                         )
                     } else Modifier,
                     content = {
                         RuleCardContent(
                             rule = rule,
                             onToggle = { onToggle(rule.id to it) },
-                            onEdit = { onEdit(rule) },
                             onTriggerNow = { onTriggerNow(rule) },
                             runningStart = if (showExec) running[rule.id] else null,
-                            selectionMode = multiSelect,
                         )
                     }
                 )

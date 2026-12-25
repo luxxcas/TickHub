@@ -1,6 +1,7 @@
 package com.luxxcas.tickhub.ui
 /**
- * Single-Activity host. Owns NavDisplay, the single Miuix Scaffold, glass bars and routing to page controllers.
+ * Single-Activity host. Owns the Miuix navigation stack and routes to page controllers;
+ * the single Scaffold with glass bars lives inside [MainScreen].
  */
 
 import android.Manifest
@@ -11,10 +12,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -43,7 +40,6 @@ import top.yukonga.miuix.kmp.icon.symbol.Settings
 import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.icon.symbol.Waiting
 import top.yukonga.miuix.kmp.symbol.toImageVector
-import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
@@ -51,7 +47,6 @@ import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 class MainActivity : ComponentActivity() {
 
@@ -84,6 +79,7 @@ private fun TickHubApp() {
     val settingsVm: SettingsViewModel = viewModel()
     val loginState by authVm.login.collectAsState()
     val themeMode by authVm.themeMode.collectAsState()
+    val prefsReady by settingsVm.prefsReady.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
 
     val darkTheme = when (themeMode) {
@@ -154,6 +150,7 @@ private fun TickHubApp() {
                         ruleVm = ruleVm,
                         historyVm = historyVm,
                         settingsVm = settingsVm,
+                        prefsReady = prefsReady,
                         backdrop = glassBackdrop,
                         onCreateRule = { backStack.add(Route.RuleEditNew) },
                         onEditRule = { backStack.add(Route.RuleEdit(it)) },
@@ -198,13 +195,13 @@ private fun MainScreen(
     ruleVm: RuleViewModel,
     historyVm: HistoryViewModel,
     settingsVm: SettingsViewModel,
+    prefsReady: Boolean,
     backdrop: top.yukonga.miuix.kmp.blur.LayerBackdrop,
     onCreateRule: () -> Unit,
     onEditRule: (Rule) -> Unit,
     onOpenLogs: () -> Unit,
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    // Tabs are switched by navigation clicks, not horizontal swipes: the
+    // Tabs are switched by bottom-bar clicks, not horizontal swipes.
     var currentPage by rememberSaveable { mutableIntStateOf(0) }
     // One scroll behavior per page: switching tabs must not inherit the
     // previous page's collapsed/overscroll state.
@@ -228,48 +225,45 @@ private fun MainScreen(
         it.onOpenLogs = onOpenLogs
     }
 
-    // Dashboard-first IA: the daily job of a scheduler is "what runs next",
-    // not repo config. Repo setup moved to a sub-page reached from home/settings.
     val labels = listOf(t("仓库"), t("任务"), t("记录"), t("设置"))
-    val icons = listOf(
-        MiuixIcons.Symbol.Folder.toImageVector(),
-        MiuixIcons.Symbol.Notes.toImageVector(),
-        MiuixIcons.Symbol.Waiting.toImageVector(),
-        MiuixIcons.Symbol.Settings.toImageVector(),
-    )
+    // ImageVector 转换与语言无关，重组时复用，避免每次重建 4 个矢量对象。
+    val icons = remember {
+        listOf(
+            MiuixIcons.Symbol.Folder.toImageVector(),
+            MiuixIcons.Symbol.Notes.toImageVector(),
+            MiuixIcons.Symbol.Waiting.toImageVector(),
+            MiuixIcons.Symbol.Settings.toImageVector(),
+        )
+    }
     val navItems = labels.mapIndexed { index, label ->
         GlassNavigationItem(icon = icons[index], label = label, contentDescription = label)
     }
 
     Scaffold(
-        // Match the recorded backdrop's surface so the bars and content area
-        // share one continuous canvas — no visible seam at the insets.
-        containerColor = pageSurface(),
         topBar = {
             when (currentPage) {
                 0 -> CollapsingTopBar(
                     title = t("仓库与工作流"),
                     scrollBehavior = reposScrollBehavior,
                     isContentScrolled = contentScrolled,
-                    actions = { reposPage.TopBarActions() },
+                    actions = { GlassTopBarActions { reposPage.TopBarActions() } },
                 )
                 1 -> CollapsingTopBar(
                     title = t("任务"),
                     scrollBehavior = rulesScrollBehavior,
                     isContentScrolled = contentScrolled,
-                    actions = { rulesPage.TopBarActions() },
+                    actions = { GlassTopBarActions { rulesPage.TopBarActions() } },
                 )
                 2 -> CollapsingTopBar(
                     title = t("记录"),
                     scrollBehavior = historyScrollBehavior,
                     isContentScrolled = contentScrolled,
-                    actions = { historyPage.TopBarActions() },
+                    actions = { GlassTopBarActions { historyPage.TopBarActions() } },
                 )
                 else -> CollapsingTopBar(
                     title = t("设置"),
                     scrollBehavior = settingsScrollBehavior,
                     isContentScrolled = contentScrolled,
-                    actions = { settingsPage.TopBarActions() },
                 )
             }
         },
@@ -295,7 +289,7 @@ private fun MainScreen(
                         contentScrolled = false
                         currentPage = index
                     }
-                    com.luxxcas.tickhub.util.Haptics.tick(context)
+                    com.luxxcas.tickhub.util.Haptics.tick()
                 },
                 backdrop = backdrop,
                 // Miuix official floating-bar usage: 24.dp keeps the capsule
@@ -308,13 +302,18 @@ private fun MainScreen(
         // so glass bars refract real content. Pages receive the insets as their
         // own content padding; bars live in the Scaffold, outside this layer.
         PageCanvas(backdrop) {
-            androidx.compose.runtime.key(currentPage) {
-            when (currentPage) {
-                0 -> reposPage.Content(reposScrollBehavior, contentPadding, reportScrolled)
-                1 -> rulesPage.Content(rulesScrollBehavior, contentPadding, onEditRule, reportScrolled)
-                2 -> historyPage.Content(historyScrollBehavior, contentPadding, reportScrolled)
-                3 -> settingsPage.Content(settingsScrollBehavior, contentPadding, reportScrolled)
-            }
+            // 偏好与自定义排序首次读盘完成前不组合页面内容：否则首帧会按默认
+            // 顺序渲染，随后 orders 回灌触发一次「默认 → 自定义」的重排动画。
+            // 玻璃顶栏/底栏保持就位，读盘通常只需几十毫秒。
+            if (prefsReady) {
+                androidx.compose.runtime.key(currentPage) {
+                    when (currentPage) {
+                        0 -> reposPage.Content(reposScrollBehavior, contentPadding, reportScrolled)
+                        1 -> rulesPage.Content(rulesScrollBehavior, contentPadding, onEditRule, reportScrolled)
+                        2 -> historyPage.Content(historyScrollBehavior, contentPadding, reportScrolled)
+                        3 -> settingsPage.Content(settingsScrollBehavior, contentPadding, reportScrolled)
+                    }
+                }
             }
         }
     }
@@ -328,7 +327,7 @@ private fun RuleEditHost(
     existing: Rule?,
     onDone: () -> Unit,
 ) {
-    val snapshot by repoVm.snapshot.collectAsState(initial = com.luxxcas.tickhub.data.ScanSnapshot())
+    val snapshot by repoVm.snapshot.collectAsState()
     val selectedWorkflows = snapshot.workflows.filter { it.selected }
     RuleEditScreen(
         workflows = selectedWorkflows,

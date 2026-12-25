@@ -1,18 +1,22 @@
 package com.luxxcas.tickhub.di
+
+import com.luxxcas.tickhub.session.AppUseCases
+import com.luxxcas.tickhub.session.AuthState
+import com.luxxcas.tickhub.session.SettingsState
+import com.luxxcas.tickhub.session.SessionReason
+import com.luxxcas.tickhub.session.LoginUiState
+import com.luxxcas.tickhub.session.RepoUiState
 /**
  * Manual dependency graph. Single source of truth for repositories, schedulers and view-model services; deliberately lightweight, no DI framework.
  */
 
 import android.app.Application
-import com.luxxcas.tickhub.ui.AppUseCases
-import com.luxxcas.tickhub.ui.AuthState
-import com.luxxcas.tickhub.ui.LoginUiState
-import com.luxxcas.tickhub.ui.RepoUiState
-import com.luxxcas.tickhub.ui.SessionReason
-import com.luxxcas.tickhub.ui.SettingsState
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.launch
 
 /**
  * Process-wide dependency graph (composition root). Infrastructure is created
@@ -72,9 +76,24 @@ class AppGraph private constructor(val app: Application) {
         repository.snapshot.asState(com.luxxcas.tickhub.data.ScanSnapshot())
     val rules: StateFlow<List<com.luxxcas.tickhub.data.Rule>> = repository.rules.asState(emptyList())
     val logs: StateFlow<List<com.luxxcas.tickhub.data.TriggerLog>> = repository.logs.asState(emptyList())
-    val loggedInUser = repository.loggedInUser
-    val avatarUrl = repository.avatarUrl
-    val runningExecutions = repository.runningExecutions
+    // 全部 UI 状态流统一为 Eagerly StateFlow：切页首帧即持有最新已提交值，
+    // 不再出现 collectAsState(initial=...) 的空态闪烁帧。
+    val loggedInUser: StateFlow<String?> = repository.loggedInUser.asState(null)
+    val avatarUrl: StateFlow<String?> = repository.avatarUrl.asState(null)
+    val runningExecutions: StateFlow<Map<String, Long>> =
+        repository.runningExecutions.asState(emptyMap())
+
+    // 所有上方 Eagerly 订阅（含 orders / snapshot / rules / logs）已注册到
+    // 同一份 Preferences 之后才开始等待首次读盘完成，保证 prefsReady=true 时
+    // 自定义排序与业务数据均已持有持久化值，页面首帧直接渲染最终顺序。
+    private val _prefsReady = MutableStateFlow(false)
+    val prefsReady: StateFlow<Boolean> = _prefsReady.asStateFlow()
+
+    init {
+        appScope.launch {
+            repository.prefsReady.collect { _prefsReady.value = true }
+        }
+    }
 
     companion object {
         const val MANUAL_RULE_ID = "manual" // pseudo rule id for Repos-tab triggers

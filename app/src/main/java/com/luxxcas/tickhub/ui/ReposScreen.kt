@@ -3,22 +3,23 @@ package com.luxxcas.tickhub.ui
  * Repository management screen and its PageController: scan, manage, select workflows and trigger runs.
  */
 
-import top.yukonga.miuix.kmp.basic.Card
 import com.luxxcas.tickhub.util.t
 import com.luxxcas.tickhub.util.tFormat
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.collectAsState
@@ -28,26 +29,38 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import com.luxxcas.tickhub.data.RepoItem
-import com.luxxcas.tickhub.data.ScanSnapshot
 import com.luxxcas.tickhub.data.WorkflowItem
 import com.luxxcas.tickhub.util.Haptics
 import sh.calvin.reorderable.ReorderableItem
-import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.PullToRefresh
+import top.yukonga.miuix.kmp.basic.PullToRefreshState
+import top.yukonga.miuix.kmp.basic.RefreshState
 import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.VerticalScrollBar
+import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
+import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.MultiSelect
 import top.yukonga.miuix.kmp.icon.symbol.SelectAll
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -59,9 +72,6 @@ class ReposScreenState {
     var expandedRepo by mutableStateOf<Long?>(null)
     var confirmWf by mutableStateOf<Pair<String, WorkflowItem>?>(null)
 }
-
-@Composable
-fun rememberReposScreenState(): ReposScreenState = remember { ReposScreenState() }
 
 /**
  * Page-level controller. UI state, top-bar actions and content stay together;
@@ -79,7 +89,7 @@ class ReposPageController(val vm: RepoViewModel) {
 
     @Composable
     fun TopBarActions() {
-        val snapshot by vm.snapshot.collectAsState(initial = ScanSnapshot())
+        val snapshot by vm.snapshot.collectAsState()
         ReposTopBarActions(
             state = state,
             repos = snapshot.repos,
@@ -116,7 +126,7 @@ fun ReposTopBarActions(
                 onClick = { state.multiSelect = true; state.selectedRepoIds = emptySet() },
                 description = t("多选"),
             ) {
-                Icon(imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(), contentDescription = null)
+                Icon(imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(), contentDescription = null, modifier = Modifier.size(28.dp), tint = MiuixTheme.colorScheme.onSurface)
             }
         }
         return
@@ -129,7 +139,7 @@ fun ReposTopBarActions(
         },
         description = t("全选"),
     ) {
-        Icon(imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(), contentDescription = null)
+        Icon(imageVector = MiuixIcons.Symbol.SelectAll.toImageVector(), contentDescription = null, modifier = Modifier.size(28.dp), tint = MiuixTheme.colorScheme.onSurface)
     }
     GlassBarAction(
         onClick = {
@@ -139,16 +149,17 @@ fun ReposTopBarActions(
         },
         description = t("删除"),
     ) {
-        Icon(imageVector = MiuixIcons.Symbol.Delete.toImageVector(), contentDescription = null)
+        Icon(imageVector = MiuixIcons.Symbol.Delete.toImageVector(), contentDescription = null, modifier = Modifier.size(28.dp), tint = MiuixTheme.colorScheme.onSurface)
     }
     GlassBarAction(
         onClick = { state.multiSelect = false; state.selectedRepoIds = emptySet() },
         description = t("取消"),
     ) {
-        Icon(imageVector = MiuixIcons.Symbol.Close1.toImageVector(), contentDescription = null)
+        Icon(imageVector = MiuixIcons.Symbol.Close1.toImageVector(), contentDescription = null, modifier = Modifier.size(28.dp), tint = MiuixTheme.colorScheme.onSurface)
     }
 }
 
+@OptIn(ExperimentalScrollBarApi::class)
 @Composable
 fun ReposScreen(
     vm: RepoViewModel,
@@ -157,11 +168,10 @@ fun ReposScreen(
     contentPadding: PaddingValues,
     onScrolled: (Boolean) -> Unit,
 ) {
-    val context = LocalContext.current
-    fun haptic() = Haptics.tick(context)
-    val snapshot by vm.snapshot.collectAsState(initial = ScanSnapshot())
-    val user by vm.loggedInUser.collectAsState(initial = null)
-    val avatar by vm.avatarUrl.collectAsState(initial = null)
+    fun haptic() = Haptics.tick()
+    val snapshot by vm.snapshot.collectAsState()
+    val user by vm.loggedInUser.collectAsState()
+    val avatar by vm.avatarUrl.collectAsState()
     val repoState by vm.repo.collectAsState()
     val refreshing by vm.refreshing.collectAsState()
 
@@ -179,7 +189,12 @@ fun ReposScreen(
             }
         }
     }
+    // 预分组：避免每个仓库卡在组合时都全量 filter 一遍 workflows。
+    val workflowsByRepo = remember(snapshot.workflows) {
+        snapshot.workflows.filter { it.state == "active" }.groupBy { it.repoId }
+    }
     val lazyListState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val pullToRefreshState = rememberPullToRefreshState()
     androidx.compose.runtime.LaunchedEffect(lazyListState.canScrollBackward) { onScrolled(lazyListState.canScrollBackward) }
     val reorderState = sh.calvin.reorderable.rememberReorderableLazyListState(lazyListState) { from, to ->
         if (to.index != 0 && from.index != 0 && repos.isNotEmpty()) {
@@ -219,13 +234,14 @@ fun ReposScreen(
         PullToRefresh(
             isRefreshing = refreshing,
             onRefresh = { haptic(); vm.refreshProfile() },
-            pullToRefreshState = rememberPullToRefreshState(),
+            pullToRefreshState = pullToRefreshState,
             topAppBarScrollBehavior = scrollBehavior,
             contentPadding = contentPadding,
             refreshTexts = listOf(t("下拉刷新工作流"), t("松开刷新工作流"), t("正在刷新…"), t("刷新完成")),
         ) {
+            Box {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().reposScrollEndHaptic(pullToRefreshState, refreshing),
                     overscrollEffect = null,
                     state = lazyListState,
                     contentPadding = contentPadding,
@@ -285,15 +301,14 @@ fun ReposScreen(
                     }
                     items(repos, key = { it.id }) { repo ->
                         ReorderableItem(reorderState, key = repo.id) { isDragging ->
-                            val wfs = snapshot.workflows.filter { it.repoId == repo.id && it.state == "active" }
+                            val wfs = workflowsByRepo[repo.id].orEmpty()
                             SelectableCard(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                                 onClick = {
+                                    // Single haptic is owned by SelectableCard.
                                     if (!state.multiSelect) {
                                         state.expandedRepo = if (state.expandedRepo == repo.id) null else repo.id
-                                        haptic()
                                     } else {
-                                        haptic()
                                         state.selectedRepoIds = if (state.selectedRepoIds.contains(repo.id)) state.selectedRepoIds - repo.id else state.selectedRepoIds + repo.id
                                     }
                                 },
@@ -304,6 +319,7 @@ fun ReposScreen(
                                 selected = state.selectedRepoIds.contains(repo.id),
                                 selectionMode = state.multiSelect,
                                 dragging = isDragging,
+                                cardHeight = if (state.expandedRepo == repo.id) null else TickHubCardSpec.CompactRowHeight,
                                 dragHandle = with(this) {
                                     Modifier.longPressDraggableHandle(
                                         onDragStarted = { haptic() },
@@ -321,15 +337,21 @@ fun ReposScreen(
                                         onManagedChange = { vm.toggleManaged(repo.id, it) },
                                         onWorkflowToggle = { id, checked -> vm.toggleWorkflow(id, checked) },
                                         onTriggerWorkflow = { wf -> state.confirmWf = repo.fullName to wf },
-                                        selectionMode = state.multiSelect,
                                     )
                                 },
                             )
                         }
                     }
                 }
+                VerticalScrollBar(
+                    adapter = rememberScrollBarAdapter(lazyListState),
+                    modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+                    trackPadding = contentPadding,
+                    topAppBarScrollBehavior = scrollBehavior,
+                )
             }
         }
+    }
 }
 
 @Composable
@@ -343,65 +365,148 @@ private fun RepoCardContent(
     onManagedChange: (Boolean) -> Unit,
     onWorkflowToggle: (Long, Boolean) -> Unit,
     onTriggerWorkflow: (WorkflowItem) -> Unit,
-    selectionMode: Boolean = false,
 ) {
-    BasicComponent(
-        modifier = Modifier.fillMaxWidth(),
-        endActions = {
-            Text(
-                t("纳管"),
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.padding(end = 8.dp).align(Alignment.CenterVertically),
-            )
-            AppSwitch(
-                checked = managed,
-                onCheckedChange = onManagedChange,
-                description = t("纳管"),
-            )
-        },
-        bottomAction = if (expanded) {
-            {
-                Column {
-                    Spacer(Modifier.height(4.dp))
-                    workflows.forEach { wf ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(vertical = 6.dp),
-                        ) {
-                            AppCheckbox(
-                                checked = selectedIds.contains(wf.id),
-                                onCheckedChange = { onWorkflowToggle(wf.id, it) },
-                            )
-                            Spacer(Modifier.padding(horizontal = 8.dp))
-                            Text(
-                                wf.name,
-                                style = MiuixTheme.textStyles.body2,
-                                modifier = Modifier.weight(1f),
-                            )
-                            ActionText(
-                                text = t("立即触发"),
-                                onClick = { onTriggerWorkflow(wf) },
-                            )
-                        }
-                    }
+    // Unified card language (TickHubCardSpec): fixed collapsed height, official
+    // 16.dp padding, headline1 Medium title, body2 summary, single-line ellipsis.
+    // Expanding workflows intentionally grows the card only vertically by rows.
+    val summaryText = "${if (private) t("私有") else t("公开")} · ${selectedIds.size}/${workflows.size}" + t(" 工作流")
+    if (expanded) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = TickHubCardSpec.CompactRowHeight)
+                .padding(TickHubCardSpec.InsidePadding),
+        ) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                Column(modifier = Modifier.weight(1f)) {
+                    CardTitle(repoName)
+                    Spacer(Modifier.height(TickHubCardSpec.TitleToSummary))
+                    CardSummary(summaryText)
+                }
+                Spacer(Modifier.padding(horizontal = 8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CardSummary(t("纳管"), modifier = Modifier.padding(end = 8.dp))
+                    AppSwitch(checked = managed, onCheckedChange = onManagedChange, description = t("纳管"))
                 }
             }
-        } else null,
-    ) {
-        Text(
-            repoName,
-            style = MiuixTheme.textStyles.headline1.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
-            maxLines = if (selectionMode) 1 else 2,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            "${if (private) t("私有") else t("公开")} · ${selectedIds.size}/${workflows.size}" + t(" 工作流"),
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-        )
+            Spacer(Modifier.height(TickHubCardSpec.SummaryToBottom + 8.dp))
+            workflows.forEach { wf ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(vertical = 6.dp),
+                ) {
+                    AppCheckbox(
+                        checked = selectedIds.contains(wf.id),
+                        onCheckedChange = { onWorkflowToggle(wf.id, it) },
+                    )
+                    Spacer(Modifier.padding(horizontal = 8.dp))
+                    CardSummary(wf.name, modifier = Modifier.weight(1f))
+                    ActionText(text = t("立即触发"), onClick = { onTriggerWorkflow(wf) })
+                }
+            }
+        }
+    } else {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(TickHubCardSpec.CompactRowHeight)
+                .padding(TickHubCardSpec.InsidePadding),
+        ) {
+            Column(modifier = Modifier.fillMaxWidth().align(Alignment.CenterStart)) {
+                CardTitle(
+                    repoName,
+                    modifier = Modifier.padding(end = TickHubCardSpec.SwitchAreaWidth),
+                )
+                Spacer(Modifier.height(TickHubCardSpec.TitleToSummary))
+                CardSummary(summaryText)
+            }
+            // No text below the switch: center it vertically in the card.
+            Row(
+                modifier = Modifier.align(Alignment.CenterEnd),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CardSummary(t("纳管"), modifier = Modifier.padding(end = 8.dp))
+                AppSwitch(checked = managed, onCheckedChange = onManagedChange, description = t("纳管"))
+            }
+        }
     }
+}
+
+private const val BOUNDARY_RESET_DP = 96
+
+/**
+ * Miuix 官方 `scrollEndHaptic()` 的仓库页兼容实现。
+ *
+ * 触发阈值与 `TextHandleMove` 事件完全沿用官方 `ScrollEndHaptic.kt`
+ * （由 TickHubHapticFeedback 统一路由到全局唯一触感），针对仓库页的
+ * `PullToRefresh` 组合做了三点修正：
+ * 1. 状态重置从 `onPreScroll` 移到 `onPostScroll`：官方实现的状态重置会被
+ *    PullToRefresh 在 Refreshing / RefreshComplete 时消费掉，导致刷新后卡在
+ *    边界态、再也不振；子级先于 PullToRefresh 收到 `onPostScroll`，不受影响。
+ * 2. 只有内容向「离开边界」方向滚动超过 [BOUNDARY_RESET_DP] 才重新武装：
+ *    避免轻微回滚一点再朝边界滑就重复触发（官方 1px 阈值过于敏感）。
+ * 3. 下拉刷新期间（isRefreshing / refreshState != Idle）直接禁用边界触感；
+ *    实测下拉刷新时父级 PullToRefresh 已消费 fling 速度，子级 available.y = 0，
+ *    本实现不会叠加触顶反馈，顶部下拉的触感由 PullToRefresh 官方阈值触感负责。
+ */
+@Composable
+private fun Modifier.reposScrollEndHaptic(
+    pullToRefreshState: PullToRefreshState,
+    isRefreshing: Boolean,
+): Modifier {
+    val currentHaptic = rememberUpdatedState(LocalHapticFeedback.current)
+    val resetPx = with(LocalDensity.current) { BOUNDARY_RESET_DP.dp.toPx() }
+    // 0 = Idle, 1 = TopBoundaryHit, 2 = BottomBoundaryHit
+    val boundary = remember { mutableIntStateOf(0) }
+    val awayFromBoundary = remember { mutableFloatStateOf(0f) }
+    val connection = remember(pullToRefreshState, isRefreshing, resetPx) {
+        object : NestedScrollConnection {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                val dy = consumed.y
+                // Compose nested scroll 与指针位移同号：dy > 0 = 手指下滑（看上面的内容），
+                // dy < 0 = 手指上滑（看下面的内容）。
+                when (boundary.intValue) {
+                    // 触顶后，只有手指上滑（dy < 0）离开顶部足够距离才重新武装。
+                    1 -> {
+                        if (dy < 0f) awayFromBoundary.floatValue -= dy
+                        else if (dy > 0f) awayFromBoundary.floatValue = 0f
+                    }
+                    // 触底后，只有手指下滑（dy > 0）离开底部足够距离才重新武装。
+                    2 -> {
+                        if (dy > 0f) awayFromBoundary.floatValue += dy
+                        else if (dy < 0f) awayFromBoundary.floatValue = 0f
+                    }
+                }
+                if (awayFromBoundary.floatValue >= resetPx) {
+                    boundary.intValue = 0
+                    awayFromBoundary.floatValue = 0f
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                // 与下拉刷新互斥：刷新中直接禁用边界触感。
+                if (isRefreshing ||
+                    pullToRefreshState.refreshState != RefreshState.Idle ||
+                    pullToRefreshState.fullDragProgress > 0f
+                ) return Velocity.Zero
+                val consumedLittle = abs(consumed.y) < 25f
+                if (available.y > 1f && consumedLittle && boundary.intValue != 1) {
+                    currentHaptic.value.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    boundary.intValue = 1
+                    awayFromBoundary.floatValue = 0f
+                } else if (available.y < -1f && consumedLittle && boundary.intValue != 2) {
+                    currentHaptic.value.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    boundary.intValue = 2
+                    awayFromBoundary.floatValue = 0f
+                }
+                return Velocity.Zero
+            }
+        }
+    }
+    return this.nestedScroll(connection)
 }

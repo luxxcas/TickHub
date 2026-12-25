@@ -41,14 +41,14 @@
 -keep class androidx.datastore.** { *; }
 -dontwarn androidx.datastore.**
 -dontwarn kotlinx.coroutines.**
-
-# ---- WorkManager / Room: restore broad keeps for runtime safety ----
--keep class androidx.work.impl.** { *; }
+# WorkManager pulls Room in transitively; CI verifies this keep rule explicitly.
 -keep class androidx.room.** { *; }
-# WorkManager 2.x pulls Room in transitively and reflectively constructs
-# WorkDatabase_Impl (Room-generated). WorkManagerInitializer reflectively calls
-# its no-arg constructor before Application.onCreate. Keep those exact classes,
-# not the whole androidx.work.impl / androidx.room packages.
+
+# ---- WorkManager: keep framework-instantiated internals ----
+# WorkManager 2.x pulls Room in transitively (this app does not depend on Room
+# directly) and reflectively constructs WorkDatabase_Impl / WorkManagerInitializer.
+# The broad impl keep is retained for runtime safety across WorkManager upgrades.
+-keep class androidx.work.impl.** { *; }
 -keep class androidx.work.impl.WorkDatabase_Impl { *; }
 -keep class androidx.work.WorkManagerInitializer { *; }
 # App Startup reflectively instantiates initializers (Class.forName via manifest).
@@ -66,6 +66,3 @@
 -keep class androidx.compose.ui.platform.ComposeView { *; }
 -dontwarn androidx.compose.**
 -dontwarn okhttp3.**
-# security-crypto/Tink references compile-only errorprone annotations at runtime.
--dontwarn com.google.errorprone.**
--dontwarn com.google.crypto.tink.**

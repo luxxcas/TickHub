@@ -40,16 +40,18 @@ class RuleViewModel(app: Application) : AndroidViewModel(app) {
             val (next, effective) = c.repository.computeNextFire(rule, LocalDateTime.now())
             val base = next?.let { RuleEngine.toEpochMillis(it) }
             val createdAt = if (rule.createdAt == 0L) System.currentTimeMillis() else rule.createdAt
-            // 从最新提交态 patch：只写新算出的调度字段，retry 三元组保留 cur 的值，
-            // 绝不用 UI 里读到的旧快照覆盖并发 Worker 刚挂上的 pending retry。
+            // 从最新提交态 patch：只写新算出的调度字段。并发 Worker 挂上的
+            // pending retry 仅在 workflow 集合未变时继承；集合变更时编辑器已
+            // 显式清空 retry，绝不能用旧快照复活失效的 retryFailedWfIds。
             val committed = c.repository.updateRuleFields(rule.id) { cur ->
+                val sameWorkflows = cur.resolvedWorkflowIds().toSet() == rule.resolvedWorkflowIds().toSet()
                 rule.copy(
                     nextFireAt = base,
                     effectiveFireAt = effective,
                     createdAt = createdAt,
-                    retryAt = cur.retryAt,
-                    retryPlannedAt = cur.retryPlannedAt,
-                    retryFailedWfIds = cur.retryFailedWfIds
+                    retryAt = if (sameWorkflows) cur.retryAt else rule.retryAt,
+                    retryPlannedAt = if (sameWorkflows) cur.retryPlannedAt else rule.retryPlannedAt,
+                    retryFailedWfIds = if (sameWorkflows) cur.retryFailedWfIds else rule.retryFailedWfIds
                 )
             }
             val stored = if (committed != null) committed else {
@@ -68,7 +70,7 @@ class RuleViewModel(app: Application) : AndroidViewModel(app) {
                 val retryAt = stored.retryAt
                 val retryPlannedAt = stored.retryPlannedAt
                 if (retryAt != null && retryPlannedAt != null && retryAt > now) {
-                    c.alarmScheduler.scheduleRetry(stored.id, stored.workflowName, retryAt, retryPlannedAt)
+                    c.alarmScheduler.scheduleRetry(stored.id, retryAt, retryPlannedAt)
                 } else if (base != null && effective != null) {
                     c.alarmScheduler.scheduleWithSlot(stored, triggerAt = effective, plannedAt = base)
                 }
@@ -107,8 +109,18 @@ class RuleViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 // Field-level patch (M3): don't overwrite a concurrent retry state.
                 rule = c.repository.updateRuleFields(id) { cur ->
+                    if (cur.status != RuleStatus.ENABLED) return@updateRuleFields cur
                     cur.copy(nextFireAt = RuleEngine.toEpochMillis(next), effectiveFireAt = effective)
                 } ?: return@launch
+                if (rule.status != RuleStatus.ENABLED) return@launch
+            }
+            // A future persisted retry owns the same PendingIntent identity —
+            // never overwrite it with the normal slot alarm (same guard as saveRule).
+            val retryAt = rule.retryAt
+            val retryPlannedAt = rule.retryPlannedAt
+            if (retryAt != null && retryPlannedAt != null && retryAt > System.currentTimeMillis()) {
+                c.alarmScheduler.scheduleRetry(rule.id, retryAt, retryPlannedAt)
+                return@launch
             }
             val base = rule.nextFireAt ?: return@launch
             c.alarmScheduler.scheduleWithSlot(rule, triggerAt = rule.effectiveFireAt ?: base, plannedAt = base)
@@ -131,8 +143,6 @@ class RuleViewModel(app: Application) : AndroidViewModel(app) {
     fun saveOrder(kind: String, ids: List<String>) {
         c.settings.saveOrder(kind, ids)
     }
-
-    suspend fun readOrder(kind: String): List<String> = c.orders.value[kind] ?: c.repository.readOrder(kind)
 
     fun <T> applyOrder(list: List<T>, order: List<String>, idOf: (T) -> String): List<T> =
         c.repository.applyOrder(list, order, idOf)

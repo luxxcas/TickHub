@@ -3,9 +3,9 @@ package com.luxxcas.tickhub.ui
 import com.luxxcas.tickhub.network.GitHubApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import okhttp3.Request
-import org.json.JSONArray
-import org.json.JSONObject
 
 /**
  * GitHub Releases based update check. Users only receive stable releases;
@@ -14,32 +14,36 @@ import org.json.JSONObject
 object UpdateChecker {
     data class Release(val version: String, val notes: String, val url: String)
 
+    @Serializable
+    private data class GhRelease(
+        val tag_name: String = "",
+        val body: String = "",
+        val html_url: String = "",
+        val draft: Boolean = false,
+        val prerelease: Boolean = false,
+    )
+
     private const val RELEASES_URL = "https://api.github.com/repos/luxxcas/TickHub/releases?per_page=30"
     const val PROJECT_URL = "https://github.com/luxxcas/TickHub"
+    private val json = Json { ignoreUnknownKeys = true }
 
     suspend fun latest(): Release? = withContext(Dispatchers.IO) {
         val request = Request.Builder()
             .url(RELEASES_URL)
             .header("Accept", "application/vnd.github+json")
+            .header("User-Agent", "TickHub-Android")
             .build()
-        GitHubApi.sharedAvatarClient().newCall(request).execute().use { response ->
+        GitHubApi.sharedClient().newCall(request).execute().use { response ->
             if (!response.isSuccessful) return@use null
-            val arr = JSONArray(response.body?.string() ?: return@use null)
-            var best: Release? = null
-            for (i in 0 until arr.length()) {
-                val json = arr.getJSONObject(i)
-                // Betas are for internal testing only; never offer them to users.
-                if (json.optBoolean("draft", false) || json.optBoolean("prerelease", false)) continue
-                val tag = json.optString("tag_name", "").trim()
-                if (tag.isEmpty()) continue
-                val release = Release(
-                    version = tag,
-                    notes = json.optString("body", "").trim(),
-                    url = json.optString("html_url", PROJECT_URL),
-                )
-                if (best == null || compare(release.version, best!!.version) > 0) best = release
-            }
-            best
+            val raw = response.body?.string() ?: return@use null
+            val releases = runCatching { json.decodeFromString<List<GhRelease>>(raw) }.getOrNull() ?: return@use null
+            releases.asSequence()
+                .filterNot { it.draft || it.prerelease } // Betas are internal testing only.
+                .map { Release(it.tag_name.trim(), it.body.trim(), it.html_url.ifBlank { PROJECT_URL }) }
+                .filter { it.version.isNotEmpty() }
+                .fold<Release, Release?>(null) { best, release ->
+                    if (best == null || compare(release.version, best.version) > 0) release else best
+                }
         }
     }
 

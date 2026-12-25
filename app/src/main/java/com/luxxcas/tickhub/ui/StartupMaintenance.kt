@@ -1,9 +1,10 @@
-package com.luxxcas.tickhub.scheduler
+package com.luxxcas.tickhub.ui
 /**
  * Startup/maintenance entry point: reconciles alarms, repairs stranded schedules and refreshes annual holiday data.
  */
 
 import android.app.Application
+import android.os.SystemClock
 import com.luxxcas.tickhub.data.RuleStatus
 import com.luxxcas.tickhub.data.RuleType
 import com.luxxcas.tickhub.di.AppGraph
@@ -11,8 +12,11 @@ import com.luxxcas.tickhub.domain.RuleEngine
 import com.luxxcas.tickhub.repository.HolidayCalendar
 import com.luxxcas.tickhub.util.AppLogger
 import com.luxxcas.tickhub.util.NotificationHelper
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * 启动与设置里的业务编排（原 SettingsViewModel 的内部实现）。
@@ -85,9 +89,12 @@ class StartupMaintenance(app: Application) {
                 continue
             }
             val updated = c.repository.updateRuleFields(rule.id) { cur ->
+                if (cur.status != RuleStatus.ENABLED) return@updateRuleFields cur
                 cur.copy(nextFireAt = RuleEngine.toEpochMillis(next), effectiveFireAt = effective)
             } ?: continue
-            c.alarmScheduler.scheduleWithSlot(updated, effective, updated.nextFireAt!!)
+            if (updated.status == RuleStatus.ENABLED) {
+                c.alarmScheduler.scheduleWithSlot(updated, effective, updated.nextFireAt!!)
+            }
         }
     }
 
@@ -164,7 +171,7 @@ class StartupMaintenance(app: Application) {
         for (rule in enabled) {
             // Same pending-retry guard as holiday resync: scheduleWithSlot here
             // would overwrite an in-flight retry alarm (same PendingIntent key).
-            if (rule.retryAt != null && rule.retryAt!! > nowMillis) continue
+            if (rule.retryAt != null && rule.retryAt > nowMillis) continue
             val (next, effective) = c.repository.computeNextFire(rule, now)
             if (next == null || effective == null) {
                 c.alarmScheduler.cancel(rule.id)
@@ -172,27 +179,44 @@ class StartupMaintenance(app: Application) {
             }
             // Field-level patch (C3): don't overwrite concurrent retry state.
             val updated = c.repository.updateRuleFields(rule.id) { cur ->
+                if (cur.status != RuleStatus.ENABLED) return@updateRuleFields cur
                 cur.copy(nextFireAt = RuleEngine.toEpochMillis(next), effectiveFireAt = effective)
             } ?: continue
-            c.alarmScheduler.scheduleWithSlot(updated, triggerAt = effective, plannedAt = updated.nextFireAt!!)
+            if (updated.status == RuleStatus.ENABLED) {
+                c.alarmScheduler.scheduleWithSlot(updated, triggerAt = effective, plannedAt = updated.nextFireAt!!)
+            }
         }
         return true
     }
 
     suspend fun syncAlarms() {
-        val enabled = c.repository.getRulesOnce().filter { it.status == RuleStatus.ENABLED }
-        AppLogger.i("App", "syncAlarms: ${enabled.size} enabled rules")
-        val now = System.currentTimeMillis()
-        enabled.forEach { rule ->
-            val base = rule.nextFireAt ?: return@forEach
-            // Restore a pending retry alarm if still in the future — the in-memory
-            // alarm is lost on process death; catchUp covers overdue retries.
-            if (rule.retryAt != null && rule.retryPlannedAt == base && rule.retryAt > now) {
-                c.alarmScheduler.scheduleRetry(rule.id, rule.workflowName, rule.retryAt, base)
-                return@forEach
+        val rules = c.repository.getRulesOnce()
+        AppLogger.i("App", "syncAlarms: ${rules.count { it.status == RuleStatus.ENABLED }} enabled rules")
+        c.alarmScheduler.restoreEnabledAlarms(rules)
+    }
+
+    /**
+     * 进程级串行启动维护 + 60s 节流。冷启动来自 LaunchedEffect 与 ON_RESUME
+     * 两个入口，Activity 配置变更还会重建 ViewModel；节流状态放在进程级，
+     * 避免重建后重复跑一次完整时区重算/闹钟恢复/补跑。
+     */
+    fun onAppReadyThrottled(scope: CoroutineScope) {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastAppReadyAt < APP_READY_THROTTLE_MS) return
+        if (!appReadyInFlight.compareAndSet(false, true)) return
+        lastAppReadyAt = now
+        scope.launch {
+            try {
+                onAppReady()
+            } finally {
+                appReadyInFlight.set(false)
             }
-            val trigger = rule.effectiveFireAt ?: base
-            c.alarmScheduler.scheduleWithSlot(rule, triggerAt = trigger, plannedAt = base)
         }
+    }
+
+    companion object {
+        private const val APP_READY_THROTTLE_MS = 60_000L
+        private val appReadyInFlight = AtomicBoolean(false)
+        @Volatile private var lastAppReadyAt = 0L
     }
 }

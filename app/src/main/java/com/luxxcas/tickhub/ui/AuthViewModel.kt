@@ -1,4 +1,7 @@
 package com.luxxcas.tickhub.ui
+
+import com.luxxcas.tickhub.session.LoginUiState
+import com.luxxcas.tickhub.util.AvatarCache
 /**
  * Device-flow authentication state: starts polling, stores the token and exposes login progress to the UI.
  */
@@ -44,7 +47,7 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
         pollJob = viewModelScope.launch {
             when (val result = c.api.requestDeviceCode()) {
                 is ApiResult.Error -> {
-                    AppLogger.e("Auth", "device code request failed: ${result.errorKey ?: "unknown"}")
+                    AppLogger.e("Auth", "device code request failed (server error hidden)")
                     c.authState.setLogin(LoginUiState(
                         errorKey = result.errorKey,
                         errorArgs = result.errorArgs,
@@ -78,12 +81,12 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
                     // 网络/解析类错误可重试，继续累计；终态业务错误（设备码过期、
                     // 拒绝授权、客户端配置错误等）不再轮询，立即给出可翻译原因。
                     if (tokenPollTerminal(result.errorKey)) {
-                        AppLogger.w("Auth", "poll terminal error: ${result.errorKey}")
+                        AppLogger.w("Auth", "poll terminal error (server text hidden)")
                         terminalError(terminalPollMessage(result.errorKey))
                         return
                     }
                     consecutiveNetworkErrors++
-                    AppLogger.w("Auth", "poll error (transient #$consecutiveNetworkErrors): key=${result.errorKey ?: "network"}")
+                    AppLogger.w("Auth", "poll error (transient #$consecutiveNetworkErrors)")
                     c.authState.updateLogin { it.copy(
                         status = "正在等待授权完成，登录会自动继续，请稍候…",
                         error = null

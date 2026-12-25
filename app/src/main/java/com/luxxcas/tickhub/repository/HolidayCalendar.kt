@@ -8,7 +8,6 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.luxxcas.tickhub.data.HolidayYearData
-import com.luxxcas.tickhub.domain.HolidayRules
 import com.luxxcas.tickhub.network.ApiResult
 import com.luxxcas.tickhub.network.GitHubApi
 import kotlinx.coroutines.async
@@ -165,12 +164,4 @@ object HolidayCalendar {
             all.any { it.year == nowYear && it.days.isNotEmpty() }
         return RefreshResult(ok = haveCurrent, years = successYears.distinct())
     }
-
-    /** 纯规则下沉在 HolidayRules（无 Android 依赖），这里只保留薄转发。 */
-    fun isLegalWorkday(data: HolidayYearData, date: LocalDate): Boolean =
-        HolidayRules.isLegalWorkday(data, date)
-
-    fun isLegalHoliday(data: HolidayYearData, date: LocalDate): Boolean =
-        HolidayRules.isLegalHoliday(data, date)
-
 }

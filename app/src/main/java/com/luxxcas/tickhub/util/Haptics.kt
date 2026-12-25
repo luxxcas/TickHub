@@ -1,20 +1,19 @@
 package com.luxxcas.tickhub.util
 
-import android.content.Context
-import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.core.view.HapticFeedbackConstantsCompat
 
 /**
- * Single shared haptic entry for the whole app.
+ * Single unified haptic entry for the whole app, using the platform default
+ * [HapticFeedbackConstantsCompat.VIRTUAL_KEY] through [View.performHapticFeedback].
  *
- * Uses [View.performHapticFeedback] instead of talking to [android.os.Vibrator]
- * directly. That matters: performHapticFeedback respects the user's system
- * haptics setting and the device's own tuned effect — this is the crisp "da"
- * (哒) feel HyperOS/miuix components produce. A raw Vibrator.vibrate(EFFECT_TICK)
- * bypasses those settings and feels different (usually duller / longer).
+ * Every interaction — taps, switches (on AND off), checkboxes, long presses,
+ * wheel crossings, pull-to-refresh and scroll boundaries — calls [tick], so the
+ * waveform is left 100% to the system / device vendor, exactly like Miuix's
+ * official example. No private reflection, no waveform synthesis, no artificial
+ * throttling, no per-component branches.
  *
- * [enabled] is the in-app switch; the system setting is honoured by the View.
+ * [enabled] is the in-app switch; the system haptics setting is always honoured.
  */
 object Haptics {
     @Volatile
@@ -28,30 +27,12 @@ object Haptics {
         this.view = view
     }
 
-    /**
-     * Default UI click — the light, crisp tick miuix uses for buttons/rows.
-     * The [context] parameter is kept for call-site compatibility; haptics go
-     * through the installed decor View so they inherit system tuning.
-     */
-    fun tick(@Suppress("UNUSED_PARAMETER") context: Context) {
-        perform(VIRTUAL_KEY)
-    }
-
-    /**
-     * Component-level haptic forwarded from Compose's LocalHapticFeedback.
-     * Keep the semantic constant so ToggleOn/Off, LongPress and SegmentTick
-     * each produce their own system-tuned effect.
-     */
-    fun perform(type: Int) {
+    /** The one and only haptic tick in TickHub. One request per interaction. */
+    fun tick() {
         if (!enabled) return
         val v = view ?: return
-        runCatching { v.performHapticFeedback(type) }
+        try {
+            v.performHapticFeedback(HapticFeedbackConstantsCompat.VIRTUAL_KEY)
+        } catch (_: Exception) { }
     }
-
-    // Semantic constants for TickHubHapticFeedback (miuix component feedback).
-    val TOGGLE_ON: Int = HapticFeedbackConstantsCompat.TOGGLE_ON
-    val TOGGLE_OFF: Int = HapticFeedbackConstantsCompat.TOGGLE_OFF
-    val LONG_PRESS: Int = HapticFeedbackConstants.LONG_PRESS
-    val SEGMENT_TICK: Int = HapticFeedbackConstantsCompat.SEGMENT_TICK
-    val VIRTUAL_KEY: Int = HapticFeedbackConstantsCompat.VIRTUAL_KEY
 }

@@ -1,4 +1,4 @@
-package com.luxxcas.tickhub.ui
+package com.luxxcas.tickhub.session
 
 import com.luxxcas.tickhub.data.TokenStore
 import kotlinx.coroutines.flow.MutableStateFlow
