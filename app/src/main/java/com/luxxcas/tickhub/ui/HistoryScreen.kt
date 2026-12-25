@@ -149,7 +149,6 @@ fun HistoryScreen(
     onScrolled: (Boolean) -> Unit,
 ) {
     val logs by vm.logs.collectAsState()
-    val runningExecutions by vm.runningExecutions.collectAsState()
     // 只有存在在途任务时才按秒刷新计时；离开记录页或任务结束后立即停止，空闲零唤醒。
     val hasTracking = logs.any { it.tracking }
     val nowMs by produceState(initialValue = System.currentTimeMillis(), hasTracking) {
@@ -208,7 +207,7 @@ fun HistoryScreen(
                         cardHeight = TickHubCardSpec.HistoryRowHeight,
                         // history is timeline-ordered: no drag handle passed, so cards never
                         // enter SelectableCard's dragging/dim state (长按只滑动不拖拽)
-                        content = { LogCardContent(log, nowMs, runningExecutions) }
+                        content = { LogCardContent(log, nowMs) }
                     )
                 }
             }
@@ -222,11 +221,7 @@ fun HistoryScreen(
 }
 
 @Composable
-private fun LogCardContent(
-    log: TriggerLog,
-    nowMs: Long,
-    runningExecutions: Map<String, Long>,
-) {
+private fun LogCardContent(log: TriggerLog, nowMs: Long) {
     val (label, color) = if (log.tracking) {
         t("执行中") to MiuixTheme.colorScheme.onSurfaceVariantSummary
     } else when (log.status) {
@@ -239,13 +234,7 @@ private fun LogCardContent(
         log.tracking -> {
             // 运行中按触发起点逐秒显示；与 RunTrackerWorker 已落盘的 live elapsed 取较大值，
             // 避免 GitHub run 尚未出现时只显示省略号。
-            val sec = runningDurationSeconds(
-                firedAt = log.firedAt,
-                durationMs = log.durationMs,
-                nowMs = nowMs,
-                runningExecutions = runningExecutions,
-                executionKey = if (log.isManual) log.id else log.ruleId,
-            )
+            val sec = runningDurationSeconds(log.firedAt, log.durationMs, nowMs)
             if (sec > 0L) t("耗时 ") + formatDuration(sec) else t("耗时 ") + "…"
         }
         log.durationMs > 0 -> t("耗时 ") + formatDuration(log.durationMs / 1000)
@@ -301,19 +290,12 @@ private fun LogCardContent(
 }
 
 /**
- * Elapsed seconds for a running trigger: prefer the wall-clock time since it fired,
- * fall back to the running-execution map, and never go below the worker's persisted
- * live elapsed. Returns 0 only when no start time is known yet.
+ * Elapsed seconds for a running trigger: wall-clock time since it fired, never
+ * below the live elapsed already persisted by RunTrackerWorker. Returns 0 only
+ * when no start time is known yet.
  */
-internal fun runningDurationSeconds(
-    firedAt: Long?,
-    durationMs: Long,
-    nowMs: Long,
-    runningExecutions: Map<String, Long>,
-    executionKey: String,
-): Long {
-    val start = firedAt ?: runningExecutions[executionKey]
-    val liveSec = start?.let { (nowMs - it).coerceAtLeast(0L) / 1000 } ?: 0L
+internal fun runningDurationSeconds(firedAt: Long?, durationMs: Long, nowMs: Long): Long {
+    val liveSec = firedAt?.let { (nowMs - it).coerceAtLeast(0L) / 1000 } ?: 0L
     return maxOf(liveSec, durationMs / 1000)
 }
 
