@@ -12,6 +12,7 @@ class HistoryViewModel(app: Application) : AndroidViewModel(app) {
     private val c = AppGraph.get(app)
 
     val logs get() = c.logs
+    val runningExecutions get() = c.runningExecutions
 
     fun deleteLog(id: String) {
         viewModelScope.launch { c.repository.deleteLog(id) }

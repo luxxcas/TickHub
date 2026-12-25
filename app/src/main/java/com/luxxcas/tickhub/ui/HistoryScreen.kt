@@ -24,8 +24,10 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -147,6 +149,16 @@ fun HistoryScreen(
     onScrolled: (Boolean) -> Unit,
 ) {
     val logs by vm.logs.collectAsState()
+    val runningExecutions by vm.runningExecutions.collectAsState()
+    // 只有存在在途任务时才按秒刷新计时；离开记录页或任务结束后立即停止，空闲零唤醒。
+    val hasTracking = logs.any { it.tracking }
+    val nowMs by produceState(initialValue = System.currentTimeMillis(), hasTracking) {
+        if (!hasTracking) return@produceState
+        while (true) {
+            value = System.currentTimeMillis()
+            delay(1_000L)
+        }
+    }
     // 选中集合随 logs 收敛：已删除记录残留的 id 不再算进全选判断与批量删除
     val selectedLogIds by remember(logs, state.selectedIds) {
         derivedStateOf { state.selectedIds.filter { id -> logs.any { it.id == id } }.toSet() }
@@ -196,7 +208,7 @@ fun HistoryScreen(
                         cardHeight = TickHubCardSpec.HistoryRowHeight,
                         // history is timeline-ordered: no drag handle passed, so cards never
                         // enter SelectableCard's dragging/dim state (长按只滑动不拖拽)
-                        content = { LogCardContent(log) }
+                        content = { LogCardContent(log, nowMs, runningExecutions) }
                     )
                 }
             }
@@ -210,7 +222,11 @@ fun HistoryScreen(
 }
 
 @Composable
-private fun LogCardContent(log: TriggerLog) {
+private fun LogCardContent(
+    log: TriggerLog,
+    nowMs: Long,
+    runningExecutions: Map<String, Long>,
+) {
     val (label, color) = if (log.tracking) {
         t("执行中") to MiuixTheme.colorScheme.onSurfaceVariantSummary
     } else when (log.status) {
@@ -220,11 +236,19 @@ private fun LogCardContent(log: TriggerLog) {
         TriggerStatus.SKIPPED -> t("跳过") to MiuixTheme.colorScheme.onSurfaceVariantSummary
     }
     val durationText = when {
-        log.tracking -> t("耗时 ") + "…"
-        log.durationMs > 0 -> {
-            val sec = log.durationMs / 1000
-            t("耗时 ") + "${(sec / 60).toString().padStart(2, '0')}m${(sec % 60).toString().padStart(2, '0')}s"
+        log.tracking -> {
+            // 运行中按触发起点逐秒显示；与 RunTrackerWorker 已落盘的 live elapsed 取较大值，
+            // 避免 GitHub run 尚未出现时只显示省略号。
+            val sec = runningDurationSeconds(
+                firedAt = log.firedAt,
+                durationMs = log.durationMs,
+                nowMs = nowMs,
+                runningExecutions = runningExecutions,
+                executionKey = if (log.isManual) log.id else log.ruleId,
+            )
+            if (sec > 0L) t("耗时 ") + formatDuration(sec) else t("耗时 ") + "…"
         }
+        log.durationMs > 0 -> t("耗时 ") + formatDuration(log.durationMs / 1000)
         else -> null
     }
     val names = log.workflowNames.ifEmpty { listOfNotNull(log.workflowName.takeIf { it.isNotBlank() }) }
@@ -274,4 +298,27 @@ private fun LogCardContent(log: TriggerLog) {
             durationText?.let { CardSummary(it, color = MiuixTheme.colorScheme.primary) }
         }
     }
+}
+
+/**
+ * Elapsed seconds for a running trigger: prefer the wall-clock time since it fired,
+ * fall back to the running-execution map, and never go below the worker's persisted
+ * live elapsed. Returns 0 only when no start time is known yet.
+ */
+internal fun runningDurationSeconds(
+    firedAt: Long?,
+    durationMs: Long,
+    nowMs: Long,
+    runningExecutions: Map<String, Long>,
+    executionKey: String,
+): Long {
+    val start = firedAt ?: runningExecutions[executionKey]
+    val liveSec = start?.let { (nowMs - it).coerceAtLeast(0L) / 1000 } ?: 0L
+    return maxOf(liveSec, durationMs / 1000)
+}
+
+/** mm:ss duration shown on trigger history cards (both running and finished). */
+internal fun formatDuration(seconds: Long): String {
+    val s = seconds.coerceAtLeast(0L)
+    return "${(s / 60).toString().padStart(2, '0')}m${(s % 60).toString().padStart(2, '0')}s"
 }
