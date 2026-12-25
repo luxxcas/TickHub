@@ -11,7 +11,7 @@
 
 [Download latest APK](https://github.com/luxxcas/TickHub/releases/latest) · Android 13+ · No root · UI in Simplified Chinese / English
 
-> Only install the stable release marked **Latest**; entries marked **Pre-release** are internal test builds and are not recommended for daily use.
+> The release marked **Latest** is the stable build recommended for daily use. Entries marked **Pre-release** are stable-enough beta builds for early adopters who want to try upcoming changes.
 
 GitHub's `on.schedule` is often delayed or skipped during peak hours — daily check-ins, scheduled scrapes, and reports just silently stop running.
 **TickHub moves the "when" to your phone**: when a rule is due, your phone calls `workflow_dispatch`. You don't rewrite your workflows, and you don't depend on GitHub's cloud queue.
