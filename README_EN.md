@@ -16,9 +16,11 @@ GitHub's `on.schedule` can be delayed or skipped during busy periods. TickHub mo
 ## Screenshots
 
 <p align="center">
-  <a href="assets/repos.webp"><img src="assets/repos.webp" width="38%" alt="Repositories"/></a><!--
--->&nbsp;<!--
---><a href="assets/settings.webp"><img src="assets/settings.webp" width="38%" alt="Settings"/></a>
+  <a href="assets/repos.webp"><img src="assets/repos.webp" width="18%" alt="Repositories"/></a>
+  <a href="assets/rules.webp"><img src="assets/rules.webp" width="18%" alt="Rules"/></a>
+  <a href="assets/history.webp"><img src="assets/history.webp" width="18%" alt="History"/></a>
+  <a href="assets/settings.webp"><img src="assets/settings.webp" width="18%" alt="Settings"/></a><br>
+  <a href="assets/rule-edit.webp"><img src="assets/rule-edit.webp" width="18%" alt="New rule"/></a>
 </p>
 
 ## Features

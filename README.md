@@ -16,9 +16,11 @@ GitHub 的 `on.schedule` 在高峰期可能延迟或被跳过。TickHub 把「�
 ## 界面预览
 
 <p align="center">
-  <a href="assets/repos.webp"><img src="assets/repos.webp" width="38%" alt="仓库与工作流"/></a><!--
--->&nbsp;<!--
---><a href="assets/settings.webp"><img src="assets/settings.webp" width="38%" alt="设置"/></a>
+  <a href="assets/repos.webp"><img src="assets/repos.webp" width="18%" alt="仓库与工作流"/></a>
+  <a href="assets/rules.webp"><img src="assets/rules.webp" width="18%" alt="任务"/></a>
+  <a href="assets/history.webp"><img src="assets/history.webp" width="18%" alt="记录"/></a>
+  <a href="assets/settings.webp"><img src="assets/settings.webp" width="18%" alt="设置"/></a><br>
+  <a href="assets/rule-edit.webp"><img src="assets/rule-edit.webp" width="18%" alt="新建触发规则"/></a>
 </p>
 
 ## 核心特性
