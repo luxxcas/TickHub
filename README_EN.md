@@ -11,6 +11,8 @@
 
 [Download latest APK](https://github.com/luxxcas/TickHub/releases/latest) · Android 13+ · No root
 
+> The app UI is available in **Simplified Chinese / English**, with light and dark themes switchable anytime in Settings.
+
 GitHub's `on.schedule` can be delayed or skipped during busy periods. TickHub moves the "when" to your phone: when a rule is due, it calls `workflow_dispatch`. Your workflows stay in GitHub unchanged.
 
 ## Screenshots
@@ -29,7 +31,7 @@ GitHub's `on.schedule` can be delayed or skipped during busy periods. TickHub mo
 - **Offline-safe**: if there's no network when a rule fires, TickHub waits up to 3 minutes; missed slots are made up after reboot or reopening the app.
 - **Retry only what failed**: request failures and workflow failures are handled separately, and a lost response is checked before retrying so you never get duplicate check-ins.
 - **See every result**: planned/actual time, real duration, and completion notifications at a glance.
-- **Light on your battery**: no always-on service, no ads or analytics; light/dark themes and Chinese/English UI.
+- **Light on your battery**: no always-on service, no ads or analytics, with a soft-glass UI.
 - **Credentials stay on your device**: the sign-in token is encrypted in Android Keystore — never uploaded, never logged.
 
 ## Quick start
