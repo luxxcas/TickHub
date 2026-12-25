@@ -10,7 +10,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -294,45 +293,3 @@ fun ConfirmDialog(
     }
 }
 
-/** Miuix glass informational dialog (release notes). */
-@Composable
-fun MessageDialog(
-    show: Boolean,
-    title: String,
-    text: String,
-    onDismiss: () -> Unit,
-    confirmLabel: String = t("确定"),
-    actionLabel: String? = null,
-    onAction: (() -> Unit)? = null,
-) {
-    GlassDialog(
-        show = show,
-        onDismissRequest = onDismiss,
-        backdrop = LocalGlassBackdrop.current,
-        title = title,
-        summary = text,
-    ) {
-        if (actionLabel != null && onAction != null) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                GlassDialogButton(
-                    onClick = { Haptics.tick(); onDismiss() },
-                    modifier = Modifier.weight(1f),
-                ) { Text(confirmLabel, style = MiuixTheme.textStyles.button) }
-                GlassDialogButton(
-                    onClick = { Haptics.tick(); onAction(); onDismiss() },
-                    modifier = Modifier.weight(1f),
-                    role = GlassDialogButtonRole.Primary,
-                ) { Text(actionLabel, style = MiuixTheme.textStyles.button) }
-            }
-        } else {
-            GlassDialogButton(
-                onClick = { Haptics.tick(); onDismiss() },
-                modifier = Modifier.fillMaxWidth(),
-                role = GlassDialogButtonRole.Primary,
-            ) { Text(confirmLabel, style = MiuixTheme.textStyles.button) }
-        }
-    }
-}

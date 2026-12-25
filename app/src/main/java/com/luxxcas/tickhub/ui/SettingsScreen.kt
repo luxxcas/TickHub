@@ -12,15 +12,20 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -46,6 +51,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.luxxcas.tickhub.util.Haptics
 import com.luxxcas.tickhub.util.L10n
+import com.luxxcas.tickhub.util.ReleaseNoteBlock
+import com.luxxcas.tickhub.util.ReleaseNotes
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -60,6 +67,8 @@ import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -171,7 +180,12 @@ fun SettingsScreen(
                 Toast.makeText(context, failedToast, Toast.LENGTH_SHORT).show()
                 vm.resetUpdateState()
             }
-            is UpdateState.Available -> state.showReleaseNotes = true
+            is UpdateState.Available -> {
+                // 一次性消费：切页重入时 updateState 已复位为 Idle，不会反复弹窗。
+                // 版本信息由 latestRelease 缓存，设置页条目仍可随时手动打开。
+                state.showReleaseNotes = true
+                vm.resetUpdateState()
+            }
             else -> Unit
         }
     }
@@ -180,14 +194,11 @@ fun SettingsScreen(
         holidayFeedback?.let { Toast.makeText(context, it.text, Toast.LENGTH_SHORT).show() }
         vm.consumeHolidayFeedback()
     }
-    val release = (update as? UpdateState.Available)?.release
-    MessageDialog(
+    val release by vm.latestRelease.collectAsState()
+    ReleaseNotesDialog(
         show = state.showReleaseNotes && release != null,
-        title = release?.let { t("发现新版本") + " " + it.version } ?: "",
-        text = release?.notes?.ifBlank { t("请前往浏览器查看并下载") } ?: "",
-        confirmLabel = t("稍后"),
-        actionLabel = t("去下载"),
-        onAction = { release?.let { openUrl(context, it.url) } },
+        release = release,
+        onDownload = { release?.let { openUrl(context, it.url) } },
         onDismiss = { state.showReleaseNotes = false },
     )
 
@@ -385,15 +396,15 @@ fun SettingsScreen(
                     holdDownState = state.showReward,
                     onClick = { Haptics.tick(); state.showReward = true },
                 )
-                if (update is UpdateState.Available) {
+                release?.let { rel ->
                     ArrowPreference(
-                        title = t("发现新版本") + " " + update.release.version,
+                        title = t("发现新版本") + " " + rel.version,
                         summary = t("查看更新日志"),
                         onClick = { Haptics.tick(); state.showReleaseNotes = true },
                         endActions = {
                             ActionText(
                                 text = t("在浏览器打开"),
-                                onClick = { openUrl(context, update.release.url) },
+                                onClick = { openUrl(context, rel.url) },
                             )
                         },
                     )
@@ -478,4 +489,82 @@ private fun RewardHint() {
         style = MiuixTheme.textStyles.footnote1,
         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
     )
+}
+
+/**
+ * 更新日志弹窗：把 GitHub Release 的 Markdown 转成清爽的分段排版，
+ * 内容区限高并可滚动，避免长日志被截断或整屏撑满。
+ */
+@Composable
+private fun ReleaseNotesDialog(
+    show: Boolean,
+    release: UpdateChecker.Release?,
+    onDownload: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val blocks = remember(release?.notes) {
+        ReleaseNotes.parse(release?.notes.orEmpty())
+    }
+    GlassDialog(
+        show = show,
+        onDismissRequest = onDismiss,
+        backdrop = LocalGlassBackdrop.current,
+        title = release?.let { t("发现新版本") + " " + it.version } ?: "",
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 420.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (blocks.isEmpty()) {
+                Text(
+                    t("请前往浏览器查看并下载"),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+            } else {
+                blocks.forEach { block ->
+                    when (block) {
+                        is ReleaseNoteBlock.Section -> Text(
+                            block.text,
+                            style = MiuixTheme.textStyles.subtitle,
+                            color = MiuixTheme.colorScheme.onBackgroundVariant,
+                        )
+                        is ReleaseNoteBlock.Notice -> Text(
+                            block.text,
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.primary,
+                        )
+                        is ReleaseNoteBlock.Bullet -> Text(
+                            "• " + block.text,
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurface,
+                        )
+                        is ReleaseNoteBlock.Paragraph -> Text(
+                            block.text,
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            GlassDialogButton(
+                onClick = { Haptics.tick(); onDismiss() },
+                modifier = Modifier.weight(1f),
+            ) { Text(t("稍后"), style = MiuixTheme.textStyles.button) }
+            GlassDialogButton(
+                onClick = { Haptics.tick(); onDownload() },
+                modifier = Modifier.weight(1f),
+                role = GlassDialogButtonRole.Primary,
+            ) { Text(t("去下载"), style = MiuixTheme.textStyles.button) }
+        }
+    }
 }

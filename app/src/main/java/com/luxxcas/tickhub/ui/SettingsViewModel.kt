@@ -32,6 +32,9 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _updateState = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val updateState: StateFlow<UpdateState> = _updateState
+    /** 最近一次检查到的可更新版本，供设置页条目与主动查看更新日志使用。 */
+    private val _latestRelease = MutableStateFlow<UpdateChecker.Release?>(null)
+    val latestRelease: StateFlow<UpdateChecker.Release?> = _latestRelease
 
     data class HolidayFeedback(val text: String, val id: Long = System.nanoTime())
     private val _holidayFeedback = MutableStateFlow<HolidayFeedback?>(null)
@@ -51,6 +54,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
                     else -> UpdateState.UpToDate
                 }
             }
+            if (state is UpdateState.Available) _latestRelease.value = state.release
             com.luxxcas.tickhub.util.AppLogger.i("Update", "check result=${state.javaClass.simpleName}")
             _updateState.value = state
         }
