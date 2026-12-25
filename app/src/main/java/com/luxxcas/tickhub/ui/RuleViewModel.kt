@@ -45,10 +45,16 @@ class RuleViewModel(app: Application) : AndroidViewModel(app) {
             // 显式清空 retry，绝不能用旧快照复活失效的 retryFailedWfIds。
             val committed = c.repository.updateRuleFields(rule.id) { cur ->
                 val sameWorkflows = cur.resolvedWorkflowIds().toSet() == rule.resolvedWorkflowIds().toSet()
+                // 编辑页打开期间若用户在列表禁用了规则，保存不能把它复活成 ENABLED；
+                // lastFiredAt 也保留最新提交值，避免回退 Worker 刚写入的触发时间。
+                val status = if (cur.status == RuleStatus.DISABLED && rule.status == RuleStatus.ENABLED)
+                    RuleStatus.DISABLED else rule.status
                 rule.copy(
+                    status = status,
                     nextFireAt = base,
                     effectiveFireAt = effective,
                     createdAt = createdAt,
+                    lastFiredAt = cur.lastFiredAt,
                     retryAt = if (sameWorkflows) cur.retryAt else rule.retryAt,
                     retryPlannedAt = if (sameWorkflows) cur.retryPlannedAt else rule.retryPlannedAt,
                     retryFailedWfIds = if (sameWorkflows) cur.retryFailedWfIds else rule.retryFailedWfIds

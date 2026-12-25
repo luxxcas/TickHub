@@ -1,6 +1,7 @@
 package com.luxxcas.tickhub.domain
 
 import com.luxxcas.tickhub.data.Rule
+import com.luxxcas.tickhub.data.RuleStatus
 import com.luxxcas.tickhub.data.RuleType
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -69,6 +70,20 @@ object RuleEngine {
     fun workdayNeedsProbe(type: RuleType, currentYearHasData: Boolean): Boolean =
         (type == RuleType.LEGAL_WORKDAY || type == RuleType.LEGAL_HOLIDAY) &&
             !currentYearHasData
+
+    /**
+     * 并发写回守卫：假日/时区重算跨过 DataStore 读与写两个时点，期间 Worker 可能
+     * 挂上 retry 或推进槽位。只有规则仍启用、无待处理 retry、且槽位仍是读快照时
+     * 的槽位，才允许写回重算结果并注册普通槽闹钟（否则会覆盖 pending retry）。
+     */
+    fun canApplyRecomputedSlot(
+        cur: Rule,
+        snapshotNextFireAt: Long?,
+        computedBase: Long,
+    ): Boolean = cur.status == RuleStatus.ENABLED &&
+        cur.retryAt == null &&
+        cur.nextFireAt == snapshotNextFireAt &&
+        cur.nextFireAt != computedBase
 
     private val dateFormatter = DateTimeFormatter.ISO_LOCAL_DATE
 

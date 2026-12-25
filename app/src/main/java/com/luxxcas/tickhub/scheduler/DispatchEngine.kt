@@ -135,11 +135,14 @@ class DispatchEngine(
         }
         val freshBase = RuleEngine.toEpochMillis(next)
         repository.updateRuleFields(rule.id) { cur ->
-            if (cur.status != RuleStatus.ENABLED) return@updateRuleFields cur
+            // 读快照到写回之间 Worker 可能已推进槽或挂上 retry：不能回退已提交的调度态。
+            if (cur.status != RuleStatus.ENABLED || cur.nextFireAt != rule.nextFireAt) {
+                return@updateRuleFields cur
+            }
             cur.copy(nextFireAt = freshBase, effectiveFireAt = effective,
                 retryAt = null, retryPlannedAt = null, retryFailedWfIds = emptyList())
         }?.let { armed ->
-            if (armed.status == RuleStatus.ENABLED) {
+            if (armed.status == RuleStatus.ENABLED && armed.nextFireAt == freshBase) {
                 alarmScheduler.cancel(armed.id)
                 alarmScheduler.scheduleWithSlot(armed, effective, freshBase)
             }
@@ -328,38 +331,37 @@ class DispatchEngine(
                                 // (401 token revoked, 422 bad params, 404 missing).
                                 val code = result.code
                                 if (DispatchPolicy.isPermanentHttpError(code) || code == 401) break
-                                if (attempt < 2) {
-                                    // A POST can reach GitHub and create a run, but the
-                                    // 204 response gets lost in transit (IOException /
-                                    // gateway 5xx). Retrying blindly would create a
-                                    // SECOND run = duplicate check-in. Check whether a
-                                    // run was just created before retrying.
-                                    val justCreated = runCatching {
-                                        api.listWorkflowRuns(token, parts[0], parts[1], wfId, 5)
-                                    }.getOrNull()
-                                    val recentRuns = when (justCreated) {
-                                        is ApiResult.Success -> justCreated.data.workflowRuns
-                                        else -> emptyList()
-                                    }
-                                    val alreadyFired = recentRuns.any { run ->
-                                        val t = runCatching {
-                                            java.time.Instant.parse(run.createdAt).toEpochMilli()
-                                        }.getOrNull() ?: 0L
-                                        // 时间窗判定抽成 DispatchPolicy 纯函数：
-                                        // 以 attemptStart（POST 起点）为锚点，只有本次
-                                        // POST 附近创建的 run 才算成功，旧 run 一律不算。
-                                        DispatchPolicy.runCreatedInWindow(t, attemptStart, System.currentTimeMillis())
-                                    }
-                                    if (alreadyFired) {
-                                        AppLogger.w("Engine", "dispatch wfId=$wfId response lost but run exists -> treat as SUCCESS, no retry")
-                                        success = true
-                                        lastCode = 204
-                                        break
-                                    }
-                                    // 探测失败（查询失败或没有本次 POST 的新 run）时不动
-                                    // lastError：保留 POST 的原始错误继续按原错误重试。
-                                    delay(delays[attempt])
+                                // A POST can reach GitHub and create a run, but the 204
+                                // response gets lost in transit (IOException / gateway 5xx).
+                                // Retrying blindly would create a SECOND run = duplicate
+                                // check-in. Probe after EVERY failed attempt — including the
+                                // last one — otherwise a lost final response would be logged
+                                // as FAILED and the retry subset would dispatch it again.
+                                val justCreated = runCatching {
+                                    api.listWorkflowRuns(token, parts[0], parts[1], wfId, 5)
+                                }.getOrNull()
+                                val recentRuns = when (justCreated) {
+                                    is ApiResult.Success -> justCreated.data.workflowRuns
+                                    else -> emptyList()
                                 }
+                                val alreadyFired = recentRuns.any { run ->
+                                    val t = runCatching {
+                                        java.time.Instant.parse(run.createdAt).toEpochMilli()
+                                    }.getOrNull() ?: 0L
+                                    // 时间窗判定抽成 DispatchPolicy 纯函数：
+                                    // 以 attemptStart（POST 起点）为锚点，只有本次
+                                    // POST 附近创建的 run 才算成功，旧 run 一律不算。
+                                    DispatchPolicy.runCreatedInWindow(t, attemptStart, System.currentTimeMillis())
+                                }
+                                if (alreadyFired) {
+                                    AppLogger.w("Engine", "dispatch wfId=$wfId response lost but run exists -> treat as SUCCESS, no retry")
+                                    success = true
+                                    lastCode = 204
+                                    break
+                                }
+                                // 探测失败（查询失败或没有本次 POST 的新 run）时不动
+                                // lastError：保留 POST 的原始错误继续按原错误重试。
+                                if (attempt < 2) delay(delays[attempt])
                             }
                         }
                     }

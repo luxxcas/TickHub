@@ -32,11 +32,11 @@ class BootReceiver : BroadcastReceiver() {
                 val engine = services.dispatchEngine
                 val rules = repository.getRulesOnce()
                 AppLogger.i("Boot", "device rebooted, re-scheduling ${rules.count { it.status == RuleStatus.ENABLED }} enabled rules")
-                scheduler.restoreEnabledAlarms(rules)
-                // Recover slots missed while the device was off — without waiting
-                // for the user to open the app (core promise of scheduled check-ins).
+                // 先补跑关机期间错过的槽，再恢复剩余闹钟（与 StartupMaintenance 同序），
+                // 避免用旧快照挂闹钟后又补跑造成同一槽状态不一致。
                 val madeUp = engine.catchUpMissed()
                 AppLogger.i("Boot", "catchUp after reboot: $madeUp makeup dispatched")
+                scheduler.restoreEnabledAlarms(repository.getRulesOnce())
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

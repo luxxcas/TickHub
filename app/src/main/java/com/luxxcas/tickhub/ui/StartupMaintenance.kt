@@ -30,10 +30,13 @@ class StartupMaintenance(app: Application) {
 
     /** 单次串行启动维护：时区重算 -> 闹钟注册 -> 补跑。 */
     suspend fun onAppReady() {
-        // 时区变更已经用旧槽跑过 catchUp，这里不要重复跑。
-        val timezoneChanged = checkTimezoneAndResync()
+        // 时区变更时 checkTimezoneAndResync 内部已用旧槽跑过 catchUp；
+        // 但逾期 retry 不能被时区重算覆盖，这里再跑一次幂等补跑兜底
+        // （catchUpInProgress + 同槽日志去重，正常情况下不会重复 dispatch）。
+        // 最后再用最新已提交规则恢复闹钟，与 BootReceiver 的顺序一致。
+        checkTimezoneAndResync()
+        c.dispatchEngine.catchUpMissed()
         syncAlarms()
-        if (!timezoneChanged) c.dispatchEngine.catchUpMissed()
         AppLogger.i("App", "startup maintenance done")
     }
 
@@ -88,12 +91,17 @@ class StartupMaintenance(app: Application) {
                 c.alarmScheduler.cancel(rule.id)
                 continue
             }
+            val computedBase = RuleEngine.toEpochMillis(next)
             val updated = c.repository.updateRuleFields(rule.id) { cur ->
-                if (cur.status != RuleStatus.ENABLED) return@updateRuleFields cur
-                cur.copy(nextFireAt = RuleEngine.toEpochMillis(next), effectiveFireAt = effective)
+                // 读快照到写回之间可能有 Worker 挂上新的 retry 或推进了槽：
+                // 此时保留最新调度态，绝不能用普通槽闹钟覆盖 pending retry。
+                if (!RuleEngine.canApplyRecomputedSlot(cur, rule.nextFireAt, computedBase)) {
+                    return@updateRuleFields cur
+                }
+                cur.copy(nextFireAt = computedBase, effectiveFireAt = effective)
             } ?: continue
-            if (updated.status == RuleStatus.ENABLED) {
-                c.alarmScheduler.scheduleWithSlot(updated, effective, updated.nextFireAt!!)
+            if (updated.status == RuleStatus.ENABLED && updated.nextFireAt == computedBase) {
+                c.alarmScheduler.scheduleWithSlot(updated, effective, updated.nextFireAt)
             }
         }
     }
@@ -166,24 +174,26 @@ class StartupMaintenance(app: Application) {
         c.settings.setSavedTimezone(current)
 
         val now = LocalDateTime.now()
-        val nowMillis = System.currentTimeMillis()
         val enabled = c.repository.getRulesOnce().filter { it.status == RuleStatus.ENABLED }
         for (rule in enabled) {
-            // Same pending-retry guard as holiday resync: scheduleWithSlot here
-            // would overwrite an in-flight retry alarm (same PendingIntent key).
-            if (rule.retryAt != null && rule.retryAt > nowMillis) continue
+            // 任何待处理 retry（未来或逾期）都占用同一 PendingIntent 身份：
+            // 重算普通槽会覆盖它；逾期 retry 交给 onAppReady 末尾的 catchUpMissed 补跑。
+            if (rule.retryAt != null) continue
             val (next, effective) = c.repository.computeNextFire(rule, now)
             if (next == null || effective == null) {
                 c.alarmScheduler.cancel(rule.id)
                 continue
             }
-            // Field-level patch (C3): don't overwrite concurrent retry state.
+            // Field-level patch (C3): don't overwrite concurrent retry state or slot.
+            val computedBase = RuleEngine.toEpochMillis(next)
             val updated = c.repository.updateRuleFields(rule.id) { cur ->
-                if (cur.status != RuleStatus.ENABLED) return@updateRuleFields cur
-                cur.copy(nextFireAt = RuleEngine.toEpochMillis(next), effectiveFireAt = effective)
+                if (!RuleEngine.canApplyRecomputedSlot(cur, rule.nextFireAt, computedBase)) {
+                    return@updateRuleFields cur
+                }
+                cur.copy(nextFireAt = computedBase, effectiveFireAt = effective)
             } ?: continue
-            if (updated.status == RuleStatus.ENABLED) {
-                c.alarmScheduler.scheduleWithSlot(updated, triggerAt = effective, plannedAt = updated.nextFireAt!!)
+            if (updated.status == RuleStatus.ENABLED && updated.nextFireAt == computedBase) {
+                c.alarmScheduler.scheduleWithSlot(updated, triggerAt = effective, plannedAt = updated.nextFireAt)
             }
         }
         return true
