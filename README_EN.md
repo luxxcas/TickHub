@@ -1,7 +1,7 @@
 # TickHub
 
 [![CI](https://github.com/luxxcas/TickHub/actions/workflows/build-release.yml/badge.svg)](https://github.com/luxxcas/TickHub/actions/workflows/build-release.yml)
-[![Release](https://img.shields.io/github/v/release/luxxcas/TickHub)](https://github.com/luxxcas/TickHub/releases)
+[![Release](https://img.shields.io/github/v/release/luxxcas/TickHub)](https://github.com/luxxcas/TickHub/releases/latest)
 [![License](https://img.shields.io/github/license/luxxcas/TickHub)](LICENSE)
 [![Platform](https://img.shields.io/badge/Android%2013%2B-3DDC84?logo=android&logoColor=white)](#quick-start)
 
@@ -71,7 +71,7 @@ Two easy traps:
 
 ### Step 2: Install and sign in
 
-1. Download the latest APK from [Releases](https://github.com/luxxcas/TickHub/releases) and install it (Android 13+).
+1. Download the latest APK from the [latest stable release](https://github.com/luxxcas/TickHub/releases/latest) and install it (Android 13+).
 2. Open the app, tap "Sign in with GitHub", and enter the device code in your browser. Seeing "GitHub CLI" as the app name is expected.
 
    <details>

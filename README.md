@@ -1,7 +1,7 @@
 # TickHub
 
 [![CI](https://github.com/luxxcas/TickHub/actions/workflows/build-release.yml/badge.svg)](https://github.com/luxxcas/TickHub/actions/workflows/build-release.yml)
-[![Release](https://img.shields.io/github/v/release/luxxcas/TickHub)](https://github.com/luxxcas/TickHub/releases)
+[![Release](https://img.shields.io/github/v/release/luxxcas/TickHub)](https://github.com/luxxcas/TickHub/releases/latest)
 [![License](https://img.shields.io/github/license/luxxcas/TickHub)](LICENSE)
 [![Platform](https://img.shields.io/badge/Android%2013%2B-3DDC84?logo=android&logoColor=white)](#快速开始)
 
@@ -71,7 +71,7 @@ on:
 
 ### 第 2 步：安装并登录
 
-1. 从 [Releases](https://github.com/luxxcas/TickHub/releases) 下载最新 APK 并安装（Android 13+）。
+1. 从 [最新正式版](https://github.com/luxxcas/TickHub/releases/latest) 下载最新 APK 并安装（Android 13+）。
 2. 打开 App，点「使用 GitHub 登录」，在浏览器输入设备码完成授权。授权页显示应用名为 “GitHub CLI” 属正常现象。
 
    <details>
