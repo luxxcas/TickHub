@@ -11,6 +11,8 @@
 
 [下载最新版 APK](https://github.com/luxxcas/TickHub/releases/latest) · Android 13+ · 无需 root · 界面支持简体中文 / English 双语
 
+> 请只安装带 **Latest** 徽章的正式版；标有 **Pre-release** 的是内部测试版，不建议日常使用。
+
 GitHub 自带的 `on.schedule` 在高峰期经常延迟甚至跳过，签到、定时抓取、日报这类任务说漏就漏。
 **TickHub 把「什么时候触发」搬到你的手机上**：到点由手机调用 GitHub 的 `workflow_dispatch`，你的工作流代码不用重写，也不依赖 GitHub 云端排期。
 
