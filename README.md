@@ -15,11 +15,10 @@ GitHub 的 `on.schedule` 在高峰期可能延迟或被跳过。TickHub 把「�
 
 ## 界面预览
 
-<p>
-  <a href="assets/repos.webp"><img src="assets/repos.webp" width="22%" alt="仓库与工作流"/></a><!--
---><a href="assets/rules.webp"><img src="assets/rules.webp" width="22%" alt="任务"/></a><!--
---><a href="assets/history.webp"><img src="assets/history.webp" width="22%" alt="记录"/></a><!--
---><a href="assets/settings.webp"><img src="assets/settings.webp" width="22%" alt="设置"/></a>
+<p align="center">
+  <a href="assets/repos.webp"><img src="assets/repos.webp" width="38%" alt="仓库与工作流"/></a><!--
+-->&nbsp;<!--
+--><a href="assets/settings.webp"><img src="assets/settings.webp" width="38%" alt="设置"/></a>
 </p>
 
 ## 核心特性
@@ -35,8 +34,13 @@ GitHub 的 `on.schedule` 在高峰期可能延迟或被跳过。TickHub 把「�
 
 1. **安装**：从 [Releases](https://github.com/luxxcas/TickHub/releases) 下载最新 APK。
 
-   > 1.0.11 更换过签名：从 1.0.10 或更早版本升级请先卸载旧版。
-   > 从 `1.2.0-beta32` 及更早版本升级到正式版需**重新 GitHub 登录一次**，规则、历史与勾选均保留。
+   <details>
+   <summary>从旧版升级？</summary>
+
+   - 1.0.11 更换过签名：从 1.0.10 或更早版本升级请先卸载旧版。
+   - 从 `1.2.0-beta32` 及更早版本升级到正式版需**重新 GitHub 登录一次**，规则、历史与勾选均保留。
+
+   </details>
 
 2. **关闭仓库里的 `on.schedule`**（否则 GitHub 与 TickHub 会各触发一次）：
 
@@ -72,7 +76,8 @@ GitHub 的 `on.schedule` 在高峰期可能延迟或被跳过。TickHub 把「�
 
 - **[Miuix](https://github.com/compose-miuix-ui/miuix)**：整套界面基于它的 HyperOS 风格组件构建。
 - **[Reorderable](https://github.com/Calvin-LL/Reorderable)**：卡片长按拖拽排序。
-- **[OkHttp](https://github.com/square/okhttp)**、**[kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization)**、**[kotlinx.coroutines](https://github.com/Kotlin/kotlinx.coroutines)**、**[Jetpack Compose](https://developer.android.com/jetpack/compose)**、**WorkManager**、**DataStore**、**[Lucide Icons](https://github.com/lucide-icons/lucide)**（ISC）。
+
+其余依赖的许可信息见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 ## 许可
 

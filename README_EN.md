@@ -15,11 +15,10 @@ GitHub's `on.schedule` can be delayed or skipped during busy periods. TickHub mo
 
 ## Screenshots
 
-<p>
-  <a href="assets/repos.webp"><img src="assets/repos.webp" width="22%" alt="Repositories"/></a><!--
---><a href="assets/rules.webp"><img src="assets/rules.webp" width="22%" alt="Rules"/></a><!--
---><a href="assets/history.webp"><img src="assets/history.webp" width="22%" alt="History"/></a><!--
---><a href="assets/settings.webp"><img src="assets/settings.webp" width="22%" alt="Settings"/></a>
+<p align="center">
+  <a href="assets/repos.webp"><img src="assets/repos.webp" width="38%" alt="Repositories"/></a><!--
+-->&nbsp;<!--
+--><a href="assets/settings.webp"><img src="assets/settings.webp" width="38%" alt="Settings"/></a>
 </p>
 
 ## Features
@@ -35,8 +34,13 @@ GitHub's `on.schedule` can be delayed or skipped during busy periods. TickHub mo
 
 1. **Install**: download the latest APK from [Releases](https://github.com/luxxcas/TickHub/releases).
 
-   > 1.0.11 changed the signing key: uninstall 1.0.10 or older before installing.
-   > Upgrading from `1.2.0-beta32` or earlier to the stable release requires **signing in with GitHub once more**; your rules, history, and selections are preserved.
+   <details>
+   <summary>Upgrading from an older version?</summary>
+
+   - 1.0.11 changed the signing key: uninstall 1.0.10 or older before installing.
+   - Upgrading from `1.2.0-beta32` or earlier to the stable release requires **signing in with GitHub once more**; your rules, history, and selections are preserved.
+
+   </details>
 
 2. **Disable `on.schedule` in your repository** (otherwise GitHub and TickHub both trigger):
 
@@ -72,7 +76,8 @@ GitHub's `on.schedule` can be delayed or skipped during busy periods. TickHub mo
 
 - **[Miuix](https://github.com/compose-miuix-ui/miuix)**: the entire UI is built on its HyperOS-style components.
 - **[Reorderable](https://github.com/Calvin-LL/Reorderable)**: long-press drag-to-reorder for cards.
-- **[OkHttp](https://github.com/square/okhttp)**, **[kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization)**, **[kotlinx.coroutines](https://github.com/Kotlin/kotlinx.coroutines)**, **[Jetpack Compose](https://developer.android.com/jetpack/compose)**, **WorkManager**, **DataStore**, **[Lucide Icons](https://github.com/lucide-icons/lucide)** (ISC).
+
+See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for all other dependency licenses.
 
 ## License
 
